@@ -1,0 +1,2578 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OSL - Gestión de Infraestructura</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #1a237e;
+            --primary-light: #283593;
+            --primary-dark: #0d1642;
+            --accent: #3949ab;
+            --success: #4caf50;
+            --warning: #ff9800;
+            --danger: #f44336;
+            --info: #2196f3;
+            --bg: #f5f6fa;
+            --card: #ffffff;
+            --text: #2c3e50;
+            --text-light: #7f8c8d;
+            --border: #e0e6ed;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 1rem 2rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .header-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary);
+            font-weight: bold;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            background: var(--primary-light);
+            padding: 0.5rem;
+            border-radius: 12px;
+        }
+
+        .nav-tab {
+            padding: 0.6rem 1.2rem;
+            border: none;
+            background: transparent;
+            color: rgba(255,255,255,0.8);
+            cursor: pointer;
+            border-radius: 8px;
+            font-weight: 500;
+            transition: all 0.3s;
+            font-size: 0.9rem;
+        }
+
+        .nav-tab:hover {
+            background: rgba(255,255,255,0.1);
+            color: white;
+        }
+
+        .nav-tab.active {
+            background: white;
+            color: var(--primary);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .module {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .module.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            border: 1px solid var(--border);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .card-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn {
+            padding: 0.6rem 1.2rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-light);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(26, 35, 126, 0.3);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-warning {
+            background: var(--warning);
+            color: white;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn-info {
+            background: var(--info);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: var(--bg);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .btn-sm {
+            padding: 0.4rem 0.8rem;
+            font-size: 0.85rem;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: var(--text);
+            font-size: 0.9rem;
+        }
+
+        .form-control, .form-select {
+            width: 100%;
+            padding: 0.6rem 0.8rem;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            transition: border-color 0.3s;
+            font-family: inherit;
+        }
+
+        .form-control:focus, .form-select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(26, 35, 126, 0.1);
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .grid-4 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .kanban-board {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1rem;
+        }
+
+        .kanban-column {
+            background: var(--bg);
+            border-radius: 12px;
+            padding: 1rem;
+            min-height: 400px;
+        }
+
+        .kanban-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid;
+        }
+
+        .kanban-header.pendiente { border-color: var(--warning); }
+        .kanban-header.progreso { border-color: var(--info); }
+        .kanban-header.completado { border-color: var(--success); }
+
+        .kanban-title {
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .kanban-count {
+            background: white;
+            padding: 0.2rem 0.6rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .task-card {
+            background: white;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 0.75rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            cursor: move;
+            transition: all 0.3s;
+            border-left: 4px solid var(--primary);
+        }
+
+        .task-card:hover {
+            transform: translateX(4px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .task-card.dragging {
+            opacity: 0.5;
+        }
+
+        .task-title {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--primary-dark);
+        }
+
+        .task-meta {
+            font-size: 0.85rem;
+            color: var(--text-light);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+
+        .badge {
+            padding: 0.25rem 0.6rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        .badge-success { background: #e8f5e9; color: #2e7d32; }
+        .badge-warning { background: #fff3e0; color: #ef6c00; }
+        .badge-danger { background: #ffebee; color: #c62828; }
+        .badge-info { background: #e3f2fd; color: #1565c0; }
+        .badge-primary { background: #e8eaf6; color: var(--primary); }
+
+        .status-vigente { color: var(--success); font-weight: 600; }
+        .status-porvencer { color: var(--warning); font-weight: 600; }
+        .status-vencido { color: var(--danger); font-weight: 600; }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        th, td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background: var(--bg);
+            font-weight: 600;
+            color: var(--primary);
+            position: sticky;
+            top: 0;
+        }
+
+        tr:hover {
+            background: var(--bg);
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+            padding: 1rem;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: white;
+            border-radius: 16px;
+            width: 100%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            animation: modalIn 0.3s ease;
+        }
+
+        @keyframes modalIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .modal-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--text-light);
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            transition: all 0.3s;
+        }
+
+        .modal-close:hover {
+            background: var(--bg);
+            color: var(--danger);
+        }
+
+        .modal-body {
+            padding: 1.5rem;
+        }
+
+        .modal-footer {
+            padding: 1rem 1.5rem;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.75rem;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+            border-bottom: 2px solid var(--border);
+            flex-wrap: wrap;
+        }
+
+        .tab {
+            padding: 0.75rem 1.25rem;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-weight: 500;
+            color: var(--text-light);
+            border-bottom: 3px solid transparent;
+            margin-bottom: -2px;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        .tab:hover {
+            color: var(--primary);
+        }
+
+        .provider-card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            border: 1px solid var(--border);
+            transition: all 0.3s;
+        }
+
+        .provider-card:hover {
+            box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+            transform: translateY(-2px);
+        }
+
+        .provider-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 1rem;
+        }
+
+        .provider-name {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .provider-company {
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+
+        .provider-contact {
+            display: flex;
+            gap: 1rem;
+            margin-top: 0.5rem;
+            font-size: 0.9rem;
+            color: var(--text-light);
+        }
+
+        .provider-sedes {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .sede-tag {
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            background: var(--bg);
+            color: var(--primary);
+            font-weight: 500;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: var(--bg);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 0.5rem;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--success);
+            transition: width 0.3s;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            border-left: 4px solid var(--primary);
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .stat-label {
+            color: var(--text-light);
+            font-size: 0.9rem;
+            margin-top: 0.25rem;
+        }
+
+        .filters {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+            align-items: end;
+        }
+
+        .filter-group {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .comparison-table {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .comparison-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr 1fr;
+            padding: 1rem;
+            border-bottom: 1px solid var(--border);
+            align-items: center;
+        }
+
+        .comparison-header {
+            background: var(--primary);
+            color: white;
+            font-weight: 600;
+        }
+
+        .comparison-row:nth-child(even) {
+            background: var(--bg);
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-top: 1rem;
+        }
+
+        .timeline {
+            position: relative;
+            padding-left: 2rem;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 0.5rem;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: var(--border);
+        }
+
+        .timeline-item {
+            position: relative;
+            padding-bottom: 1.5rem;
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -1.85rem;
+            top: 0.25rem;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--primary);
+            border: 2px solid white;
+            box-shadow: 0 0 0 2px var(--primary);
+        }
+
+        .timeline-date {
+            font-size: 0.85rem;
+            color: var(--text-light);
+            margin-bottom: 0.25rem;
+        }
+
+        .timeline-content {
+            background: var(--bg);
+            padding: 0.75rem;
+            border-radius: 8px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: var(--text-light);
+        }
+
+        .empty-state-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        .drag-over {
+            background: #e8eaf6 !important;
+            border: 2px dashed var(--primary);
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            background: var(--primary);
+            color: white;
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            display: none;
+            animation: slideIn 0.3s ease;
+            z-index: 3000;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .toast.show {
+            display: block;
+        }
+
+        .report-section {
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        .report-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid var(--border);
+        }
+
+        .month-selector {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .month-btn {
+            padding: 0.5rem 1rem;
+            border: 1px solid var(--border);
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+
+        .month-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .month-btn:hover:not(.active) {
+            background: var(--bg);
+        }
+
+        .provider-task-list {
+            margin-top: 1rem;
+        }
+
+        .provider-task-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem;
+            background: var(--bg);
+            border-radius: 8px;
+            margin-bottom: 0.5rem;
+        }
+
+        .provider-task-info {
+            flex: 1;
+        }
+
+        .provider-task-title {
+            font-weight: 500;
+            color: var(--primary-dark);
+        }
+
+        .provider-task-sede {
+            font-size: 0.85rem;
+            color: var(--text-light);
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+            
+            .kanban-board {
+                grid-template-columns: 1fr;
+            }
+            
+            .header-content {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .nav-tabs {
+                overflow-x: auto;
+                flex-wrap: nowrap;
+            }
+            
+            .comparison-row {
+                grid-template-columns: 1fr;
+                gap: 0.5rem;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .text-right {
+            text-align: right;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .mt-2 {
+            margin-top: 1rem;
+        }
+
+        .mb-2 {
+            margin-bottom: 1rem;
+        }
+
+        .flex {
+            display: flex;
+        }
+
+        .flex-wrap {
+            flex-wrap: wrap;
+        }
+
+        .gap-1 {
+            gap: 0.5rem;
+        }
+
+        .gap-2 {
+            gap: 1rem;
+        }
+
+        .items-center {
+            align-items: center;
+        }
+
+        .justify-between {
+            justify-content: space-between;
+        }
+
+        .w-full {
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">
+                <div class="logo-icon">OSL</div>
+                <div>
+                    <div>Óptica Santa Lucía</div>
+                    <div style="font-size: 0.8rem; opacity: 0.9;">Gestión de Infraestructura</div>
+                </div>
+            </div>
+            <nav class="nav-tabs">
+                <button class="nav-tab active" onclick="showModule('tareas')">📋 Tareas</button>
+                <button class="nav-tab" onclick="showModule('permisos')">🔑 Permisos</button>
+                <button class="nav-tab" onclick="showModule('proveedores')">👷 Proveedores</button>
+                <button class="nav-tab" onclick="showModule('cotizaciones')">💰 Cotizaciones</button>
+                <button class="nav-tab" onclick="showModule('compras')">🛒 Compras</button>
+                <button class="nav-tab" onclick="showModule('reportes')">📊 Reportes</button>
+            </nav>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- MÓDULO 1: TAREAS -->
+        <div id="mod-tareas" class="module active">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">📋 Tablero de Tareas por Sede</h2>
+                    <div class="flex gap-1 flex-wrap">
+                        <button class="btn btn-primary" onclick="openModal('taskModal')">+ Nueva Tarea</button>
+                        <button class="btn btn-secondary" onclick="exportTasksPDF()">📄 Exportar PDF</button>
+                    </div>
+                </div>
+                
+                <div class="tabs" id="sedeTabs"></div>
+                
+                <div class="kanban-board" id="kanbanBoard">
+                    <div class="kanban-column" ondrop="drop(event, 'Pendiente')" ondragover="allowDrop(event)" ondragenter="dragEnter(event)" ondragleave="dragLeave(event)">
+                        <div class="kanban-header pendiente">
+                            <span class="kanban-title">⏳ Pendiente</span>
+                            <span class="kanban-count" id="count-pendiente">0</span>
+                        </div>
+                        <div id="col-pendiente"></div>
+                    </div>
+                    <div class="kanban-column" ondrop="drop(event, 'En Progreso')" ondragover="allowDrop(event)" ondragenter="dragEnter(event)" ondragleave="dragLeave(event)">
+                        <div class="kanban-header progreso">
+                            <span class="kanban-title">🔄 En Progreso</span>
+                            <span class="kanban-count" id="count-progreso">0</span>
+                        </div>
+                        <div id="col-progreso"></div>
+                    </div>
+                    <div class="kanban-column" ondrop="drop(event, 'Completado')" ondragover="allowDrop(event)" ondragenter="dragEnter(event)" ondragleave="dragLeave(event)">
+                        <div class="kanban-header completado">
+                            <span class="kanban-title">✅ Completado</span>
+                            <span class="kanban-count" id="count-completado">0</span>
+                        </div>
+                        <div id="col-completado"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MÓDULO 2: PERMISOS -->
+        <div id="mod-permisos" class="module">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">🔑 Control de Permisos de Ingreso</h2>
+                    <button class="btn btn-primary" onclick="openModal('permisoModal')">+ Nuevo Permiso</button>
+                </div>
+                <div class="tabs" id="permisoSedeTabs"></div>
+                <div id="permisosContent"></div>
+            </div>
+        </div>
+
+        <!-- MÓDULO 3: PROVEEDORES -->
+        <div id="mod-proveedores" class="module">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">👷 Seguimiento a Proveedores</h2>
+                    <div class="flex gap-1">
+                        <button class="btn btn-primary" onclick="openModal('providerModal')">+ Nuevo Proveedor</button>
+                        <button class="btn btn-info" onclick="openModal('assignTaskModal')">📋 Asignar Tarea a Proveedor</button>
+                    </div>
+                </div>
+                <div id="proveedoresGrid" class="grid-2"></div>
+            </div>
+        </div>
+
+        <!-- MÓDULO 4: COTIZACIONES -->
+        <div id="mod-cotizaciones" class="module">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">💰 Cotizaciones y Valores</h2>
+                    <div class="flex gap-1">
+                        <button class="btn btn-primary" onclick="openModal('quoteModal')">+ Nueva Cotización</button>
+                        <button class="btn btn-secondary" onclick="exportQuotesPDF()">📄 Exportar PDF</button>
+                    </div>
+                </div>
+                <div id="cotizacionesContent"></div>
+            </div>
+        </div>
+
+        <!-- MÓDULO 5: COMPRAS -->
+        <div id="mod-compras" class="module">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">🛒 Órdenes de Compra</h2>
+                    <div class="flex gap-1">
+                        <button class="btn btn-primary" onclick="openModal('purchaseModal')">+ Nueva Compra</button>
+                        <button class="btn btn-secondary" onclick="exportPurchasesPDF()">📄 Exportar PDF</button>
+                    </div>
+                </div>
+                <div id="comprasContent"></div>
+            </div>
+        </div>
+
+        <!-- MÓDULO 6: REPORTES -->
+        <div id="mod-reportes" class="module">
+            <div class="stats-grid" id="statsGrid"></div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">📊 Panel Consolidado y Reportes</h2>
+                    <div class="flex gap-1 flex-wrap">
+                        <button class="btn btn-primary" onclick="generateMonthlyReport()">📅 Informe Mensual</button>
+                        <button class="btn btn-info" onclick="generateProviderReport()">👷 Reporte por Proveedor</button>
+                        <button class="btn btn-success" onclick="exportFullReportPDF()">📄 Exportar PDF Completo</button>
+                    </div>
+                </div>
+                
+                <div class="filters">
+                    <div class="filter-group">
+                        <label class="form-label">Sede</label>
+                        <select class="form-select" id="filterSede" onchange="updateDashboard()">
+                            <option value="">Todas</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label class="form-label">Responsable</label>
+                        <select class="form-select" id="filterResponsable" onchange="updateDashboard()">
+                            <option value="">Todos</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label class="form-label">Estado Tarea</label>
+                        <select class="form-select" id="filterEstado" onchange="updateDashboard()">
+                            <option value="">Todos</option>
+                            <option value="Pendiente">Pendiente</option>
+                            <option value="En Progreso">En Progreso</option>
+                            <option value="Completado">Completado</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label class="form-label">Fecha Inicio</label>
+                        <input type="date" class="form-control" id="filterFechaInicio" onchange="updateDashboard()">
+                    </div>
+                    <div class="filter-group">
+                        <label class="form-label">Fecha Fin</label>
+                        <input type="date" class="form-control" id="filterFechaFin" onchange="updateDashboard()">
+                    </div>
+                </div>
+
+                <div id="dashboardContent"></div>
+            </div>
+
+            <div id="monthlyReportSection" class="hidden">
+                <div class="report-section">
+                    <div class="report-title">📅 Informe Mensual de Actividades</div>
+                    <div class="month-selector" id="monthSelector"></div>
+                    <div id="monthlyReportContent"></div>
+                </div>
+            </div>
+
+            <div id="providerReportSection" class="hidden">
+                <div class="report-section">
+                    <div class="report-title">👷 Reporte de Actividades por Proveedor</div>
+                    <div id="providerReportContent"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALES -->
+    <!-- Modal Tarea -->
+    <div class="modal-overlay" id="taskModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title">Nueva Tarea</h3>
+                <button class="modal-close" onclick="closeModal('taskModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Título</label>
+                    <input type="text" class="form-control" id="taskTitle" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Descripción</label>
+                    <textarea class="form-control" id="taskDesc" rows="3"></textarea>
+                </div>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label class="form-label">Sede</label>
+                        <select class="form-select" id="taskSede"></select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Responsable</label>
+                        <select class="form-select" id="taskResponsable"></select>
+                    </div>
+                </div>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label class="form-label">Fecha de Ingreso</label>
+                        <input type="date" class="form-control" id="taskFechaIngreso">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Fecha Estimada</label>
+                        <input type="date" class="form-control" id="taskFechaEstimada">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Estado</label>
+                    <select class="form-select" id="taskEstado">
+                        <option value="Pendiente">Pendiente</option>
+                        <option value="En Progreso">En Progreso</option>
+                        <option value="Completado">Completado</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('taskModal')">Cancelar</button>
+                <button class="btn btn-primary" onclick="saveTask()">Guardar Tarea</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Permiso -->
+    <div class="modal-overlay" id="permisoModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title">Nuevo Permiso de Ingreso</h3>
+                <button class="modal-close" onclick="closeModal('permisoModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Titular</label>
+                    <input type="text" class="form-control" id="permTitular" required>
+                </div>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label class="form-label">Tipo</label>
+                        <select class="form-select" id="permTipo">
+                            <option value="OSL">Personal OSL</option>
+                            <option value="Proveedor">Proveedor Externo</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Sede</label>
+                        <select class="form-select" id="permSede"></select>
+                    </div>
+                </div>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label class="form-label">Fecha Expedición</label>
+                        <input type="date" class="form-control" id="permFechaExp">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Fecha Vencimiento</label>
+                        <input type="date" class="form-control" id="permFechaVen">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('permisoModal')">Cancelar</button>
+                <button class="btn btn-primary" onclick="savePermiso()">Guardar Permiso</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Proveedor -->
+    <div class="modal-overlay" id="providerModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title">Nuevo Proveedor</h3>
+                <button class="modal-close" onclick="closeModal('providerModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Nombre</label>
+                    <input type="text" class="form-control" id="provNombre" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Empresa</label>
+                    <input type="text" class="form-control" id="provEmpresa" required>
+                </div>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label class="form-label">Teléfono</label>
+                        <input type="tel" class="form-control" id="provTel">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Especialidad</label>
+                        <input type="text" class="form-control" id="provEspecialidad">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Sedes donde opera (selecciona varias)</label>
+                    <div id="provSedes" style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem;"></div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Estado General</label>
+                    <select class="form-select" id="provEstado">
+                        <option value="Activo">Activo</option>
+                        <option value="En espera">En espera</option>
+                        <option value="Finalizado">Finalizado</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('providerModal')">Cancelar</button>
+                <button class="btn btn-primary" onclick="saveProvider()">Guardar Proveedor</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Asignar Tarea a Proveedor -->
+    <div class="modal-overlay" id="assignTaskModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title">Asignar Tarea a Proveedor</h3>
+                <button class="modal-close" onclick="closeModal('assignTaskModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Proveedor</label>
+                    <select class="form-select" id="assignProvId"></select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Título de la Tarea</label>
+                    <input type="text" class="form-control" id="assignTitle" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Descripción</label>
+                    <textarea class="form-control" id="assignDesc" rows="3"></textarea>
+                </div>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label class="form-label">Sede</label>
+                        <select class="form-select" id="assignSede"></select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Fecha Estimada</label>
+                        <input type="date" class="form-control" id="assignFechaEst">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('assignTaskModal')">Cancelar</button>
+                <button class="btn btn-primary" onclick="assignTaskToProvider()">Asignar Tarea</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Cotización -->
+    <div class="modal-overlay" id="quoteModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title">Nueva Cotización</h3>
+                <button class="modal-close" onclick="closeModal('quoteModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Número/Referencia</label>
+                    <input type="text" class="form-control" id="quoteRef" required>
+                </div>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label class="form-label">Proveedor</label>
+                        <select class="form-select" id="quoteProv"></select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Sede</label>
+                        <select class="form-select" id="quoteSede"></select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Descripción del Trabajo</label>
+                    <textarea class="form-control" id="quoteDesc" rows="3"></textarea>
+                </div>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label class="form-label">Valor Cotizado ($)</label>
+                        <input type="number" class="form-control" id="quoteValor" step="0.01">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Fecha Cotización</label>
+                        <input type="date" class="form-control" id="quoteFecha">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Estado</label>
+                    <select class="form-select" id="quoteEstado">
+                        <option value="Pendiente de aprobación">Pendiente de aprobación</option>
+                        <option value="Aprobada">Aprobada</option>
+                        <option value="Rechazada">Rechazada</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Observaciones</label>
+                    <textarea class="form-control" id="quoteObs" rows="2"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('quoteModal')">Cancelar</button>
+                <button class="btn btn-primary" onclick="saveQuote()">Guardar Cotización</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Compra -->
+    <div class="modal-overlay" id="purchaseModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title">Nueva Orden de Compra</h3>
+                <button class="modal-close" onclick="closeModal('purchaseModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Descripción del Ítem/Servicio</label>
+                    <input type="text" class="form-control" id="purchaseDesc" required>
+                </div>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label class="form-label">Proveedor</label>
+                        <select class="form-select" id="purchaseProv"></select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Sede</label>
+                        <select class="form-select" id="purchaseSede"></select>
+                    </div>
+                </div>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label class="form-label">Valor ($)</label>
+                        <input type="number" class="form-control" id="purchaseValor" step="0.01">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Cotización Aprobada (opcional)</label>
+                        <select class="form-select" id="purchaseQuote">
+                            <option value="">Ninguna</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label class="form-label">Fecha Solicitud</label>
+                        <input type="date" class="form-control" id="purchaseFechaSol">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Fecha Entrega Estimada</label>
+                        <input type="date" class="form-control" id="purchaseFechaEnt">
+                    </div>
+                </div>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label class="form-label">Estado</label>
+                        <select class="form-select" id="purchaseEstado">
+                            <option value="Solicitado">Solicitado</option>
+                            <option value="En proceso">En proceso</option>
+                            <option value="Recibido">Recibido</option>
+                            <option value="Pagado">Pagado</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Número Factura/Soporte</label>
+                        <input type="text" class="form-control" id="purchaseFactura">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('purchaseModal')">Cancelar</button>
+                <button class="btn btn-primary" onclick="savePurchase()">Guardar Compra</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // ==================== DATOS INICIALES ====================
+        const SEDES = [
+            'Torre Médica El Tesoro', 'Puerta del Norte', 'San Diego', 
+            'Viva Barranquilla', 'Santafé', 'Poblado', 
+            'Rionegro', 'Itagüí', 'Urabá'
+        ];
+
+        const PERSONAL_OSL = ['Andrés (Coordinador)', 'Técnico 1', 'Técnico 2'];
+
+        let data = {
+            tasks: [],
+            permisos: [],
+            providers: [],
+            quotes: [],
+            purchases: []
+        };
+
+        let currentSede = SEDES[0];
+        let currentPermisoSede = SEDES[0];
+
+        // ==================== UTILIDADES ====================
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substr(2);
+        }
+
+        function formatDate(dateStr) {
+            if (!dateStr) return '-';
+            const d = new Date(dateStr);
+            return d.toLocaleDateString('es-CO');
+        }
+
+        function formatCurrency(val) {
+            return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(val || 0);
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        function saveData() {
+            localStorage.setItem('osl_data', JSON.stringify(data));
+        }
+
+        function loadData() {
+            const saved = localStorage.getItem('osl_data');
+            if (saved) {
+                data = JSON.parse(saved);
+            } else {
+                loadDemoData();
+            }
+        }
+
+        function loadDemoData() {
+            // Proveedores demo
+            data.providers = [
+                { id: generateId(), nombre: 'Jaiber Gómez', empresa: 'Remodelaciones JG', telefono: '300-123-4567', especialidad: 'Remodelaciones', sedes: ['Torre Médica El Tesoro', 'Poblado'], estado: 'Activo', historial: [] },
+                { id: generateId(), nombre: 'AHM Company', empresa: 'AHM Construcciones', telefono: '310-987-6543', especialidad: 'Construcción', sedes: ['Puerta del Norte', 'San Diego', 'Rionegro'], estado: 'Activo', historial: [] },
+                { id: generateId(), nombre: 'Ingeniería Acústica', empresa: 'IAS Ltda', telefono: '320-456-7890', especialidad: 'Acústica y Aislamiento', sedes: ['Viva Barranquilla', 'Santafé'], estado: 'Activo', historial: [] }
+            ];
+
+            // Tareas demo
+            const today = new Date().toISOString().split('T')[0];
+            data.tasks = [
+                { id: generateId(), titulo: 'Mantenimiento aires Poblado', descripcion: 'Revisión general', sede: 'Poblado', responsable: 'Andrés (Coordinador)', fechaIngreso: today, fechaEstimada: '2026-05-15', estado: 'En Progreso' },
+                { id: generateId(), titulo: 'Pintura fachada Rionegro', descripcion: 'Pintura exterior', sede: 'Rionegro', responsable: 'AHM Company', fechaIngreso: today, fechaEstimada: '2026-05-20', estado: 'Pendiente' },
+                { id: generateId(), titulo: 'Instalación paneles acústicos', descripcion: 'Sala de espera', sede: 'Viva Barranquilla', responsable: 'Ingeniería Acústica', fechaIngreso: '2026-03-01', fechaEstimada: '2026-04-01', estado: 'Completado' }
+            ];
+
+            // Permisos demo
+            data.permisos = [
+                { id: generateId(), titular: 'Andrés (Coordinador)', tipo: 'OSL', sede: 'Torre Médica El Tesoro', fechaExp: '2026-01-01', fechaVen: '2026-12-31' },
+                { id: generateId(), titular: 'Jaiber Gómez', tipo: 'Proveedor', sede: 'Poblado', fechaExp: '2026-01-15', fechaVen: '2026-04-30' },
+                { id: generateId(), titular: 'AHM Company', tipo: 'Proveedor', sede: 'Rionegro', fechaExp: '2026-02-01', fechaVen: '2026-05-01' }
+            ];
+
+            // Cotizaciones demo
+            data.quotes = [
+                { id: generateId(), ref: 'COT-2026-001', proveedor: 'AHM Company', sede: 'Rionegro', descripcion: 'Remodelación baños', valor: 15000000, fecha: '2026-03-15', estado: 'Aprobada', observaciones: 'Incluye materiales' },
+                { id: generateId(), ref: 'COT-2026-002', proveedor: 'Jaiber Gómez', sede: 'Poblado', descripcion: 'Pintura interior', valor: 8500000, fecha: '2026-03-20', estado: 'Pendiente de aprobación', observaciones: '' }
+            ];
+
+            // Compras demo
+            data.purchases = [
+                { id: generateId(), descripcion: 'Materiales pintura', proveedor: 'Jaiber Gómez', sede: 'Poblado', valor: 3200000, fechaSol: '2026-03-25', fechaEnt: '2026-04-05', estado: 'Recibido', factura: 'FAC-001', cotizacionId: '' },
+                { id: generateId(), descripcion: 'Paneles acústicos', proveedor: 'Ingeniería Acústica', sede: 'Viva Barranquilla', valor: 12000000, fechaSol: '2026-02-10', fechaEnt: '2026-03-01', estado: 'Pagado', factura: 'FAC-002', cotizacionId: '' }
+            ];
+
+            saveData();
+        }
+
+        // ==================== NAVEGACIÓN ====================
+        function showModule(moduleId) {
+            document.querySelectorAll('.module').forEach(m => m.classList.remove('active'));
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            
+            document.getElementById('mod-' + moduleId).classList.add('active');
+            event.target.classList.add('active');
+            
+            // Refrescar contenido específico
+            if (moduleId === 'tareas') renderTareas();
+            if (moduleId === 'permisos') renderPermisos();
+            if (moduleId === 'proveedores') renderProveedores();
+            if (moduleId === 'cotizaciones') renderCotizaciones();
+            if (moduleId === 'compras') renderCompras();
+            if (moduleId === 'reportes') updateDashboard();
+        }
+
+        // ==================== MODALES ====================
+        function openModal(id) {
+            document.getElementById(id).classList.add('active');
+            if (id === 'taskModal') initTaskForm();
+            if (id === 'permisoModal') initPermisoForm();
+            if (id === 'providerModal') initProviderForm();
+            if (id === 'quoteModal') initQuoteForm();
+            if (id === 'purchaseModal') initPurchaseForm();
+            if (id === 'assignTaskModal') initAssignTaskForm();
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('active');
+        }
+
+        // ==================== MÓDULO 1: TAREAS ====================
+        function initTaskForm() {
+            const sedeSelect = document.getElementById('taskSede');
+            sedeSelect.innerHTML = SEDES.map(s => `<option value="${s}">${s}</option>`).join('');
+            
+            const respSelect = document.getElementById('taskResponsable');
+            const providers = data.providers.map(p => p.nombre);
+            respSelect.innerHTML = [...PERSONAL_OSL, ...providers].map(r => `<option value="${r}">${r}</option>`).join('');
+            
+            document.getElementById('taskFechaIngreso').value = new Date().toISOString().split('T')[0];
+        }
+
+        function saveTask() {
+            const task = {
+                id: generateId(),
+                titulo: document.getElementById('taskTitle').value,
+                descripcion: document.getElementById('taskDesc').value,
+                sede: document.getElementById('taskSede').value,
+                responsable: document.getElementById('taskResponsable').value,
+                fechaIngreso: document.getElementById('taskFechaIngreso').value,
+                fechaEstimada: document.getElementById('taskFechaEstimada').value,
+                estado: document.getElementById('taskEstado').value
+            };
+            
+            if (!task.titulo) {
+                alert('El título es obligatorio');
+                return;
+            }
+            
+            data.tasks.push(task);
+            saveData();
+            closeModal('taskModal');
+            renderTareas();
+            showToast('Tarea creada exitosamente');
+        }
+
+        function renderTareas() {
+            // Tabs de sedes
+            const tabsContainer = document.getElementById('sedeTabs');
+            tabsContainer.innerHTML = SEDES.map(sede => `
+                <button class="tab ${sede === currentSede ? 'active' : ''}" onclick="changeSede('${sede}')">${sede}</button>
+            `).join('');
+
+            // Filtrar tareas por sede
+            const sedeTasks = data.tasks.filter(t => t.sede === currentSede);
+            
+            // Renderizar columnas Kanban
+            const estados = ['Pendiente', 'En Progreso', 'Completado'];
+            estados.forEach(estado => {
+                const tasks = sedeTasks.filter(t => t.estado === estado);
+                document.getElementById('count-' + estado.toLowerCase().replace(' ', '')).textContent = tasks.length;
+                
+                const container = document.getElementById('col-' + estado.toLowerCase().replace(' ', ''));
+                container.innerHTML = tasks.map(task => `
+                    <div class="task-card" draggable="true" ondragstart="drag(event, '${task.id}')" onclick="editTask('${task.id}')">
+                        <div class="task-title">${task.titulo}</div>
+                        <div style="font-size: 0.85rem; color: var(--text-light);">${task.descripcion || ''}</div>
+                        <div class="task-meta">
+                            <span class="badge badge-primary">👤 ${task.responsable}</span>
+                            <span class="badge badge-info">📅 ${formatDate(task.fechaEstimada)}</span>
+                        </div>
+                    </div>
+                `).join('');
+                
+                if (tasks.length === 0) {
+                    container.innerHTML = '<div class="empty-state" style="padding: 1rem;"><div style="font-size: 2rem; opacity: 0.3;">📭</div><div style="font-size: 0.85rem;">Sin tareas</div></div>';
+                }
+            });
+        }
+
+        function changeSede(sede) {
+            currentSede = sede;
+            renderTareas();
+        }
+
+        function drag(ev, taskId) {
+            ev.dataTransfer.setData('taskId', taskId);
+            ev.target.classList.add('dragging');
+        }
+
+        function allowDrop(ev) {
+            ev.preventDefault();
+        }
+
+        function dragEnter(ev) {
+            ev.preventDefault();
+            ev.currentTarget.classList.add('drag-over');
+        }
+
+        function dragLeave(ev) {
+            ev.currentTarget.classList.remove('drag-over');
+        }
+
+        function drop(ev, newEstado) {
+            ev.preventDefault();
+            ev.currentTarget.classList.remove('drag-over');
+            
+            const taskId = ev.dataTransfer.getData('taskId');
+            const task = data.tasks.find(t => t.id === taskId);
+            if (task) {
+                task.estado = newEstado;
+                saveData();
+                renderTareas();
+                showToast(`Tarea movida a ${newEstado}`);
+            }
+            
+            document.querySelectorAll('.task-card').forEach(c => c.classList.remove('dragging'));
+        }
+
+        function editTask(id) {
+            // Implementación básica - podría abrir modal de edición
+            const task = data.tasks.find(t => t.id === id);
+            if (!task) return;
+            
+            const newEstado = prompt('Nuevo estado (Pendiente/En Progreso/Completado):', task.estado);
+            if (newEstado && ['Pendiente', 'En Progreso', 'Completado'].includes(newEstado)) {
+                task.estado = newEstado;
+                saveData();
+                renderTareas();
+            }
+        }
+
+        function exportTasksPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            // Título
+            doc.setFontSize(18);
+            doc.setTextColor(26, 35, 126);
+            doc.text('Óptica Santa Lucía - Reporte de Tareas', 14, 20);
+            
+            doc.setFontSize(11);
+            doc.setTextColor(100);
+            doc.text(`Sede: ${currentSede} | Fecha: ${new Date().toLocaleDateString('es-CO')}`, 14, 28);
+            
+            // Agrupar por responsable
+            const sedeTasks = data.tasks.filter(t => t.sede === currentSede);
+            const byResponsable = {};
+            sedeTasks.forEach(t => {
+                if (!byResponsable[t.responsable]) byResponsable[t.responsable] = [];
+                byResponsable[t.responsable].push(t);
+            });
+            
+            let y = 40;
+            Object.entries(byResponsable).forEach(([resp, tasks]) => {
+                if (y > 250) {
+                    doc.addPage();
+                    y = 20;
+                }
+                
+                doc.setFontSize(12);
+                doc.setTextColor(26, 35, 126);
+                doc.text(`Responsable: ${resp}`, 14, y);
+                y += 8;
+                
+                const tableData = tasks.map(t => [
+                    t.titulo,
+                    t.descripcion || '-',
+                    formatDate(t.fechaIngreso),
+                    formatDate(t.fechaEstimada),
+                    t.estado
+                ]);
+                
+                doc.autoTable({
+                    startY: y,
+                    head: [['Título', 'Descripción', 'Ingreso', 'Estimada', 'Estado']],
+                    body: tableData,
+                    theme: 'striped',
+                    headStyles: { fillColor: [26, 35, 126], textColor: 255 },
+                    styles: { fontSize: 9 },
+                    margin: { left: 14, right: 14 }
+                });
+                
+                y = doc.lastAutoTable.finalY + 10;
+            });
+            
+            doc.save(`OSL_Tareas_${currentSede.replace(/\s+/g, '_')}.pdf`);
+            showToast('PDF exportado exitosamente');
+        }
+
+        // ==================== MÓDULO 2: PERMISOS ====================
+        function initPermisoForm() {
+            document.getElementById('permSede').innerHTML = SEDES.map(s => `<option value="${s}">${s}</option>`).join('');
+            document.getElementById('permFechaExp').value = new Date().toISOString().split('T')[0];
+        }
+
+        function savePermiso() {
+            const permiso = {
+                id: generateId(),
+                titular: document.getElementById('permTitular').value,
+                tipo: document.getElementById('permTipo').value,
+                sede: document.getElementById('permSede').value,
+                fechaExp: document.getElementById('permFechaExp').value,
+                fechaVen: document.getElementById('permFechaVen').value
+            };
+            
+            if (!permiso.titular) {
+                alert('El titular es obligatorio');
+                return;
+            }
+            
+            data.permisos.push(permiso);
+            saveData();
+            closeModal('permisoModal');
+            renderPermisos();
+            showToast('Permiso registrado exitosamente');
+        }
+
+        function getPermisoStatus(permiso) {
+            const hoy = new Date();
+            const venc = new Date(permiso.fechaVen);
+            const diff = Math.ceil((venc - hoy) / (1000 * 60 * 60 * 24));
+            
+            if (diff < 0) return { status: 'Vencido', class: 'status-vencido', badge: 'badge-danger' };
+            if (diff <= 15) return { status: 'Por vencer', class: 'status-porvencer', badge: 'badge-warning' };
+            return { status: 'Vigente', class: 'status-vigente', badge: 'badge-success' };
+        }
+
+        function renderPermisos() {
+            const tabsContainer = document.getElementById('permisoSedeTabs');
+            tabsContainer.innerHTML = SEDES.map(sede => `
+                <button class="tab ${sede === currentPermisoSede ? 'active' : ''}" onclick="changePermisoSede('${sede}')">${sede}</button>
+            `).join('');
+
+            const sedePermisos = data.permisos.filter(p => p.sede === currentPermisoSede);
+            
+            const container = document.getElementById('permisosContent');
+            if (sedePermisos.length === 0) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">🔑</div><div>No hay permisos registrados para esta sede</div></div>';
+                return;
+            }
+            
+            container.innerHTML = `
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Titular</th>
+                                <th>Tipo</th>
+                                <th>Expedición</th>
+                                <th>Vencimiento</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${sedePermisos.map(p => {
+                                const st = getPermisoStatus(p);
+                                return `
+                                <tr>
+                                    <td><strong>${p.titular}</strong></td>
+                                    <td><span class="badge ${p.tipo === 'OSL' ? 'badge-primary' : 'badge-info'}">${p.tipo}</span></td>
+                                    <td>${formatDate(p.fechaExp)}</td>
+                                    <td>${formatDate(p.fechaVen)}</td>
+                                    <td><span class="badge ${st.badge}">${st.status}</span></td>
+                                    <td>
+                                        <button class="btn btn-sm btn-danger" onclick="deletePermiso('${p.id}')">🗑️</button>
+                                    </td>
+                                </tr>
+                                `;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        function changePermisoSede(sede) {
+            currentPermisoSede = sede;
+            renderPermisos();
+        }
+
+        function deletePermiso(id) {
+            if (confirm('¿Eliminar este permiso?')) {
+                data.permisos = data.permisos.filter(p => p.id !== id);
+                saveData();
+                renderPermisos();
+            }
+        }
+
+        // ==================== MÓDULO 3: PROVEEDORES ====================
+        function initProviderForm() {
+            const sedesDiv = document.getElementById('provSedes');
+            sedesDiv.innerHTML = SEDES.map(s => `
+                <label style="display: flex; align-items: center; gap: 0.3rem; cursor: pointer; padding: 0.3rem 0.8rem; background: var(--bg); border-radius: 20px; font-size: 0.85rem;">
+                    <input type="checkbox" value="${s}" class="prov-sede-check"> ${s}
+                </label>
+            `).join('');
+        }
+
+        function saveProvider() {
+            const sedes = Array.from(document.querySelectorAll('.prov-sede-check:checked')).map(cb => cb.value);
+            
+            const provider = {
+                id: generateId(),
+                nombre: document.getElementById('provNombre').value,
+                empresa: document.getElementById('provEmpresa').value,
+                telefono: document.getElementById('provTel').value,
+                especialidad: document.getElementById('provEspecialidad').value,
+                sedes: sedes,
+                estado: document.getElementById('provEstado').value,
+                historial: []
+            };
+            
+            if (!provider.nombre || !provider.empresa) {
+                alert('Nombre y empresa son obligatorios');
+                return;
+            }
+            
+            data.providers.push(provider);
+            saveData();
+            closeModal('providerModal');
+            renderProveedores();
+            showToast('Proveedor registrado exitosamente');
+        }
+
+        function getProviderPermisoStatus(provId, sede) {
+            const permiso = data.permisos.find(p => {
+                const prov = data.providers.find(pr => pr.id === provId);
+                return p.titular === prov?.nombre && p.sede === sede;
+            });
+            
+            if (!permiso) return { status: 'Sin permiso', class: 'status-vencido', badge: 'badge-danger' };
+            return getPermisoStatus(permiso);
+        }
+
+        function renderProveedores() {
+            const container = document.getElementById('proveedoresGrid');
+            
+            if (data.providers.length === 0) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">👷</div><div>No hay proveedores registrados</div></div>';
+                return;
+            }
+            
+            container.innerHTML = data.providers.map(prov => {
+                const tasks = data.tasks.filter(t => t.responsable === prov.nombre);
+                const permisosStatus = prov.sedes.map(sede => {
+                    const st = getProviderPermisoStatus(prov.id, sede);
+                    return `<span class="sede-tag" style="${st.status === 'Vencido' ? 'background: #ffebee; color: #c62828;' : ''}">${sede}: ${st.status}</span>`;
+                }).join('');
+                
+                return `
+                <div class="provider-card">
+                    <div class="provider-header">
+                        <div>
+                            <div class="provider-name">${prov.nombre}</div>
+                            <div class="provider-company">${prov.empresa}</div>
+                            <div class="provider-contact">
+                                <span>📞 ${prov.telefono || 'N/A'}</span>
+                                <span>🔧 ${prov.especialidad || 'N/A'}</span>
+                            </div>
+                        </div>
+                        <span class="badge ${prov.estado === 'Activo' ? 'badge-success' : prov.estado === 'En espera' ? 'badge-warning' : 'badge-danger'}">${prov.estado}</span>
+                    </div>
+                    
+                    <div style="margin: 1rem 0;">
+                        <div style="font-size: 0.85rem; font-weight: 600; color: var(--text-light); margin-bottom: 0.5rem;">PERMISOS POR SEDE:</div>
+                        <div class="provider-sedes">${permisosStatus}</div>
+                    </div>
+                    
+                    <div style="margin: 1rem 0;">
+                        <div style="font-size: 0.85rem; font-weight: 600; color: var(--text-light); margin-bottom: 0.5rem;">TAREAS ASIGNADAS (${tasks.length}):</div>
+                        <div class="provider-task-list">
+                            ${tasks.length > 0 ? tasks.map(t => `
+                                <div class="provider-task-item">
+                                    <div class="provider-task-info">
+                                        <div class="provider-task-title">${t.titulo}</div>
+                                        <div class="provider-task-sede">${t.sede} | ${t.estado}</div>
+                                    </div>
+                                    <span class="badge ${t.estado === 'Completado' ? 'badge-success' : t.estado === 'En Progreso' ? 'badge-info' : 'badge-warning'}">${t.estado}</span>
+                                </div>
+                            `).join('') : '<div style="color: var(--text-light); font-size: 0.85rem; padding: 0.5rem;">Sin tareas asignadas</div>'}
+                        </div>
+                    </div>
+                    
+                    <div class="flex gap-1 mt-2">
+                        <button class="btn btn-sm btn-primary" onclick="assignTaskDirect('${prov.id}')">+ Asignar Tarea</button>
+                        <button class="btn btn-sm btn-secondary" onclick="exportProviderPDF('${prov.id}')">📄 Exportar</button>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        }
+
+        function initAssignTaskForm() {
+            const provSelect = document.getElementById('assignProvId');
+            provSelect.innerHTML = data.providers.map(p => `<option value="${p.id}">${p.nombre} (${p.empresa})</option>`).join('');
+            
+            document.getElementById('assignSede').innerHTML = SEDES.map(s => `<option value="${s}">${s}</option>`).join('');
+        }
+
+        function assignTaskToProvider() {
+            const provId = document.getElementById('assignProvId').value;
+            const prov = data.providers.find(p => p.id === provId);
+            
+            const task = {
+                id: generateId(),
+                titulo: document.getElementById('assignTitle').value,
+                descripcion: document.getElementById('assignDesc').value,
+                sede: document.getElementById('assignSede').value,
+                responsable: prov.nombre,
+                fechaIngreso: new Date().toISOString().split('T')[0],
+                fechaEstimada: document.getElementById('assignFechaEst').value,
+                estado: 'Pendiente'
+            };
+            
+            if (!task.titulo) {
+                alert('El título es obligatorio');
+                return;
+            }
+            
+            data.tasks.push(task);
+            
+            // Agregar al historial del proveedor
+            prov.historial.push({
+                fecha: new Date().toISOString().split('T')[0],
+                accion: 'Tarea asignada',
+                detalle: task.titulo
+            });
+            
+            saveData();
+            closeModal('assignTaskModal');
+            renderProveedores();
+            showToast(`Tarea asignada a ${prov.nombre}`);
+        }
+
+        function assignTaskDirect(provId) {
+            document.getElementById('assignProvId').value = provId;
+            openModal('assignTaskModal');
+        }
+
+        function exportProviderPDF(provId) {
+            const prov = data.providers.find(p => p.id === provId);
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            doc.setFontSize(18);
+            doc.setTextColor(26, 35, 126);
+            doc.text(`Reporte de Proveedor - ${prov.nombre}`, 14, 20);
+            
+            doc.setFontSize(11);
+            doc.setTextColor(100);
+            doc.text(`Empresa: ${prov.empresa} | Especialidad: ${prov.especialidad || 'N/A'}`, 14, 28);
+            doc.text(`Tel: ${prov.telefono || 'N/A'} | Estado: ${prov.estado}`, 14, 34);
+            
+            // Permisos
+            let y = 45;
+            doc.setFontSize(12);
+            doc.setTextColor(26, 35, 126);
+            doc.text('Permisos de Ingreso:', 14, y);
+            y += 8;
+            
+            const permisos = data.permisos.filter(p => p.titular === prov.nombre);
+            if (permisos.length > 0) {
+                doc.autoTable({
+                    startY: y,
+                    head: [['Sede', 'Expedición', 'Vencimiento', 'Estado']],
+                    body: permisos.map(p => {
+                        const st = getPermisoStatus(p);
+                        return [p.sede, formatDate(p.fechaExp), formatDate(p.fechaVen), st.status];
+                    }),
+                    theme: 'striped',
+                    headStyles: { fillColor: [26, 35, 126] },
+                    styles: { fontSize: 9 }
+                });
+                y = doc.lastAutoTable.finalY + 10;
+            } else {
+                doc.text('No hay permisos registrados', 14, y);
+                y += 10;
+            }
+            
+            // Tareas
+            if (y > 220) { doc.addPage(); y = 20; }
+            doc.setFontSize(12);
+            doc.setTextColor(26, 35, 126);
+            doc.text('Tareas Asignadas:', 14, y);
+            y += 8;
+            
+            const tasks = data.tasks.filter(t => t.responsable === prov.nombre);
+            if (tasks.length > 0) {
+                doc.autoTable({
+                    startY: y,
+                    head: [['Título', 'Sede', 'Ingreso', 'Estimada', 'Estado']],
+                    body: tasks.map(t => [t.titulo, t.sede, formatDate(t.fechaIngreso), formatDate(t.fechaEstimada), t.estado]),
+                    theme: 'striped',
+                    headStyles: { fillColor: [26, 35, 126] },
+                    styles: { fontSize: 9 }
+                });
+            } else {
+                doc.text('No hay tareas asignadas', 14, y);
+            }
+            
+            doc.save(`OSL_Proveedor_${prov.nombre.replace(/\s+/g, '_')}.pdf`);
+            showToast('PDF de proveedor exportado');
+        }
+
+        // ==================== MÓDULO 4: COTIZACIONES ====================
+        function initQuoteForm() {
+            document.getElementById('quoteSede').innerHTML = SEDES.map(s => `<option value="${s}">${s}</option>`).join('');
+            document.getElementById('quoteProv').innerHTML = data.providers.map(p => `<option value="${p.nombre}">${p.nombre} (${p.empresa})</option>`).join('');
+            document.getElementById('quoteFecha').value = new Date().toISOString().split('T')[0];
+        }
+
+        function saveQuote() {
+            const quote = {
+                id: generateId(),
+                ref: document.getElementById('quoteRef').value,
+                proveedor: document.getElementById('quoteProv').value,
+                sede: document.getElementById('quoteSede').value,
+                descripcion: document.getElementById('quoteDesc').value,
+                valor: parseFloat(document.getElementById('quoteValor').value) || 0,
+                fecha: document.getElementById('quoteFecha').value,
+                estado: document.getElementById('quoteEstado').value,
+                observaciones: document.getElementById('quoteObs').value
+            };
+            
+            if (!quote.ref) {
+                alert('La referencia es obligatoria');
+                return;
+            }
+            
+            data.quotes.push(quote);
+            saveData();
+            closeModal('quoteModal');
+            renderCotizaciones();
+            showToast('Cotización registrada exitosamente');
+        }
+
+        function renderCotizaciones() {
+            const container = document.getElementById('cotizacionesContent');
+            
+            if (data.quotes.length === 0) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">💰</div><div>No hay cotizaciones registradas</div></div>';
+                return;
+            }
+            
+            // Agrupar por sede para comparación
+            const bySede = {};
+            data.quotes.forEach(q => {
+                if (!bySede[q.sede]) bySede[q.sede] = [];
+                bySede[q.sede].push(q);
+            });
+            
+            let html = '';
+            Object.entries(bySede).forEach(([sede, quotes]) => {
+                html += `
+                <div class="card" style="margin-bottom: 1.5rem;">
+                    <div style="font-weight: 600; color: var(--primary); margin-bottom: 1rem; font-size: 1.1rem;">📍 ${sede}</div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Ref</th>
+                                    <th>Proveedor</th>
+                                    <th>Descripción</th>
+                                    <th>Valor</th>
+                                    <th>Fecha</th>
+                                    <th>Estado</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${quotes.map(q => `
+                                <tr>
+                                    <td><strong>${q.ref}</strong></td>
+                                    <td>${q.proveedor}</td>
+                                    <td>${q.descripcion || '-'}</td>
+                                    <td>${formatCurrency(q.valor)}</td>
+                                    <td>${formatDate(q.fecha)}</td>
+                                    <td><span class="badge ${q.estado === 'Aprobada' ? 'badge-success' : q.estado === 'Rechazada' ? 'badge-danger' : 'badge-warning'}">${q.estado}</span></td>
+                                    <td>
+                                        <button class="btn btn-sm btn-secondary" onclick="exportQuotePDF('${q.id}')">📄</button>
+                                    </td>
+                                </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+
+        function exportQuotePDF(quoteId) {
+            const quote = data.quotes.find(q => q.id === quoteId);
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            doc.setFontSize(18);
+            doc.setTextColor(26, 35, 126);
+            doc.text('Cotización - Óptica Santa Lucía', 14, 20);
+            
+            doc.setFontSize(12);
+            doc.setTextColor(50);
+            doc.text(`Referencia: ${quote.ref}`, 14, 35);
+            doc.text(`Proveedor: ${quote.proveedor}`, 14, 42);
+            doc.text(`Sede: ${quote.sede}`, 14, 49);
+            doc.text(`Descripción: ${quote.descripcion || '-'}`, 14, 56);
+            doc.text(`Valor: ${formatCurrency(quote.valor)}`, 14, 63);
+            doc.text(`Fecha: ${formatDate(quote.fecha)}`, 14, 70);
+            doc.text(`Estado: ${quote.estado}`, 14, 77);
+            doc.text(`Observaciones: ${quote.observaciones || '-'}`, 14, 84);
+            
+            doc.save(`OSL_Cotizacion_${quote.ref}.pdf`);
+            showToast('Cotización exportada');
+        }
+
+        function exportQuotesPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            doc.setFontSize(18);
+            doc.setTextColor(26, 35, 126);
+            doc.text('Resumen de Cotizaciones - OSL', 14, 20);
+            
+            const tableData = data.quotes.map(q => [
+                q.ref, q.proveedor, q.sede, q.descripcion || '-', 
+                formatCurrency(q.valor), formatDate(q.fecha), q.estado
+            ]);
+            
+            doc.autoTable({
+                startY: 30,
+                head: [['Ref', 'Proveedor', 'Sede', 'Descripción', 'Valor', 'Fecha', 'Estado']],
+                body: tableData,
+                theme: 'striped',
+                headStyles: { fillColor: [26, 35, 126] },
+                styles: { fontSize: 9 }
+            });
+            
+            doc.save('OSL_Cotizaciones_Resumen.pdf');
+            showToast('Resumen exportado');
+        }
+
+        // ==================== MÓDULO 5: COMPRAS ====================
+        function initPurchaseForm() {
+            document.getElementById('purchaseSede').innerHTML = SEDES.map(s => `<option value="${s}">${s}</option>`).join('');
+            document.getElementById('purchaseProv').innerHTML = data.providers.map(p => `<option value="${p.nombre}">${p.nombre} (${p.empresa})</option>`).join('');
+            
+            const quoteSelect = document.getElementById('purchaseQuote');
+            quoteSelect.innerHTML = '<option value="">Ninguna</option>' + 
+                data.quotes.filter(q => q.estado === 'Aprobada').map(q => 
+                    `<option value="${q.id}">${q.ref} - ${q.proveedor} (${formatCurrency(q.valor)})</option>`
+                ).join('');
+            
+            document.getElementById('purchaseFechaSol').value = new Date().toISOString().split('T')[0];
+        }
+
+        function savePurchase() {
+            const purchase = {
+                id: generateId(),
+                descripcion: document.getElementById('purchaseDesc').value,
+                proveedor: document.getElementById('purchaseProv').value,
+                sede: document.getElementById('purchaseSede').value,
+                valor: parseFloat(document.getElementById('purchaseValor').value) || 0,
+                fechaSol: document.getElementById('purchaseFechaSol').value,
+                fechaEnt: document.getElementById('purchaseFechaEnt').value,
+                estado: document.getElementById('purchaseEstado').value,
+                factura: document.getElementById('purchaseFactura').value,
+                cotizacionId: document.getElementById('purchaseQuote').value
+            };
+            
+            if (!purchase.descripcion) {
+                alert('La descripción es obligatoria');
+                return;
+            }
+            
+            data.purchases.push(purchase);
+            saveData();
+            closeModal('purchaseModal');
+            renderCompras();
+            showToast('Compra registrada exitosamente');
+        }
+
+        function renderCompras() {
+            const container = document.getElementById('comprasContent');
+            
+            if (data.purchases.length === 0) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">🛒</div><div>No hay compras registradas</div></div>';
+                return;
+            }
+            
+            // Resumen por sede
+            const bySede = {};
+            data.purchases.forEach(p => {
+                if (!bySede[p.sede]) bySede[p.sede] = { total: 0, items: [] };
+                bySede[p.sede].total += p.valor;
+                bySede[p.sede].items.push(p);
+            });
+            
+            let html = '<div class="stats-grid">';
+            Object.entries(bySede).forEach(([sede, info]) => {
+                html += `
+                <div class="stat-card">
+                    <div class="stat-value">${formatCurrency(info.total)}</div>
+                    <div class="stat-label">${sede} (${info.items.length} compras)</div>
+                </div>
+                `;
+            });
+            html += '</div>';
+            
+            html += `
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Descripción</th>
+                            <th>Proveedor</th>
+                            <th>Sede</th>
+                            <th>Valor</th>
+                            <th>Fecha Sol.</th>
+                            <th>Fecha Ent.</th>
+                            <th>Estado</th>
+                            <th>Factura</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${data.purchases.map(p => `
+                        <tr>
+                            <td><strong>${p.descripcion}</strong></td>
+                            <td>${p.proveedor}</td>
+                            <td>${p.sede}</td>
+                            <td>${formatCurrency(p.valor)}</td>
+                            <td>${formatDate(p.fechaSol)}</td>
+                            <td>${formatDate(p.fechaEnt)}</td>
+                            <td><span class="badge ${p.estado === 'Pagado' ? 'badge-success' : p.estado === 'Recibido' ? 'badge-info' : p.estado === 'En proceso' ? 'badge-warning' : 'badge-primary'}">${p.estado}</span></td>
+                            <td>${p.factura || '-'}</td>
+                        </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            </div>
+            `;
+            
+            container.innerHTML = html;
+        }
+
+        function exportPurchasesPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            doc.setFontSize(18);
+            doc.setTextColor(26, 35, 126);
+            doc.text('Reporte de Compras - OSL', 14, 20);
+            
+            const tableData = data.purchases.map(p => [
+                p.descripcion, p.proveedor, p.sede, formatCurrency(p.valor),
+                formatDate(p.fechaSol), formatDate(p.fechaEnt), p.estado, p.factura || '-'
+            ]);
+            
+            doc.autoTable({
+                startY: 30,
+                head: [['Descripción', 'Proveedor', 'Sede', 'Valor', 'Fecha Sol.', 'Fecha Ent.', 'Estado', 'Factura']],
+                body: tableData,
+                theme: 'striped',
+                headStyles: { fillColor: [26, 35, 126] },
+                styles: { fontSize: 9 }
+            });
+            
+            doc.save('OSL_Compras.pdf');
+            showToast('Compras exportadas');
+        }
+
+        // ==================== MÓDULO 6: REPORTES Y PANEL CONSOLIDADO ====================
+        function updateDashboard() {
+            const sede = document.getElementById('filterSede').value;
+            const responsable = document.getElementById('filterResponsable').value;
+            const estado = document.getElementById('filterEstado').value;
+            const fechaInicio = document.getElementById('filterFechaInicio').value;
+            const fechaFin = document.getElementById('filterFechaFin').value;
+            
+            // Actualizar selects
+            const sedeSelect = document.getElementById('filterSede');
+            if (sedeSelect.options.length <= 1) {
+                sedeSelect.innerHTML = '<option value="">Todas</option>' + 
+                    SEDES.map(s => `<option value="${s}">${s}</option>`).join('');
+            }
+            
+            const respSelect = document.getElementById('filterResponsable');
+            if (respSelect.options.length <= 1) {
+                const providers = data.providers.map(p => p.nombre);
+                respSelect.innerHTML = '<option value="">Todos</option>' + 
+                    [...PERSONAL_OSL, ...providers].map(r => `<option value="${r}">${r}</option>`).join('');
+            }
+            
+            // Filtrar
+            let filteredTasks = data.tasks;
+            if (sede) filteredTasks = filteredTasks.filter(t => t.sede === sede);
+            if (responsable) filteredTasks = filteredTasks.filter(t => t.responsable === responsable);
+            if (estado) filteredTasks = filteredTasks.filter(t => t.estado === estado);
+            if (fechaInicio) filteredTasks = filteredTasks.filter(t => t.fechaIngreso >= fechaInicio);
+            if (fechaFin) filteredTasks = filteredTasks.filter(t => t.fechaIngreso <= fechaFin);
+            
+            // Estadísticas
+            const totalCotizado = data.quotes.filter(q => q.estado === 'Aprobada').reduce((sum, q) => sum + q.valor, 0);
+            const totalEjecutado = data.purchases.reduce((sum, p) => sum + p.valor, 0);
+            
+            document.getElementById('statsGrid').innerHTML = `
+                <div class="stat-card" style="border-left-color: var(--info);">
+                    <div class="stat-value" style="color: var(--info);">${filteredTasks.length}</div>
+                    <div class="stat-label">Tareas Filtradas</div>
+                </div>
+                <div class="stat-card" style="border-left-color: var(--success);">
+                    <div class="stat-value" style="color: var(--success);">${formatCurrency(totalCotizado)}</div>
+                    <div class="stat-label">Total Cotizado (Aprobado)</div>
+                </div>
+                <div class="stat-card" style="border-left-color: var(--warning);">
+                    <div class="stat-value" style="color: var(--warning);">${formatCurrency(totalEjecutado)}</div>
+                    <div class="stat-label">Total Ejecutado</div>
+                </div>
+                <div class="stat-card" style="border-left-color: var(--danger);">
+                    <div class="stat-value" style="color: var(--danger);">${data.permisos.filter(p => getPermisoStatus(p).status === 'Vencido').length}</div>
+                    <div class="stat-label">Permisos Vencidos</div>
+                </div>
+            `;
+            
+            // Tabla de resultados
+            const container = document.getElementById('dashboardContent');
+            if (filteredTasks.length === 0) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📊</div><div>No hay resultados para los filtros seleccionados</div></div>';
+                return;
+            }
+            
+            container.innerHTML = `
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Tarea</th>
+                            <th>Sede</th>
+                            <th>Responsable</th>
+                            <th>Ingreso</th>
+                            <th>Estimada</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${filteredTasks.map(t => `
+                        <tr>
+                            <td><strong>${t.titulo}</strong><br><small style="color: var(--text-light);">${t.descripcion || ''}</small></td>
+                            <td>${t.sede}</td>
+                            <td>${t.responsable}</td>
+                            <td>${formatDate(t.fechaIngreso)}</td>
+                            <td>${formatDate(t.fechaEstimada)}</td>
+                            <td><span class="badge ${t.estado === 'Completado' ? 'badge-success' : t.estado === 'En Progreso' ? 'badge-info' : 'badge-warning'}">${t.estado}</span></td>
+                        </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            </div>
+            `;
+        }
+
+        function generateMonthlyReport() {
+            document.getElementById('monthlyReportSection').classList.remove('hidden');
+            document.getElementById('providerReportSection').classList.add('hidden');
+            
+            const months = [];
+            const today = new Date();
+            for (let i = 0; i < 12; i++) {
+                const d = new Date(today.getFullYear(), today.getMonth() - i, 1);
+                months.push({ key: `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')`, label: d.toLocaleDateString('es-CO', { month: 'long', year: 'numeric' }) });
+            }
+            
+            document.getElementById('monthSelector').innerHTML = months.map((m, i) => 
+                `<button class="month-btn ${i === 0 ? 'active' : ''}" onclick="showMonthReport('${m.key}', this)">${m.label}</button>`
+            ).join('');
+            
+            showMonthReport(months[0].key, document.querySelector('.month-btn'));
+        }
+
+        function showMonthReport(monthKey, btn) {
+            document.querySelectorAll('.month-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            
+            const [year, month] = monthKey.split('-');
+            const startDate = `${monthKey}-01`;
+            const endDate = `${monthKey}-31`;
+            
+            // Filtrar actividades del mes
+            const monthTasks = data.tasks.filter(t => t.fechaIngreso >= startDate && t.fechaIngreso <= endDate);
+            const monthPurchases = data.purchases.filter(p => p.fechaSol >= startDate && p.fechaSol <= endDate);
+            const monthQuotes = data.quotes.filter(q => q.fecha >= startDate && q.fecha <= endDate);
+            
+            const totalCompras = monthPurchases.reduce((sum, p) => sum + p.valor, 0);
+            const totalCotizaciones = monthQuotes.reduce((sum, q) => sum + q.valor, 0);
+            
+            // Actividades por sede
+            const bySede = {};
+            SEDES.forEach(s => bySede[s] = { tasks: 0, purchases: 0, quotes: 0 });
+            monthTasks.forEach(t => { if (bySede[t.sede]) bySede[t.sede].tasks++; });
+            monthPurchases.forEach(p => { if (bySede[p.sede]) bySede[p.sede].purchases += p.valor; });
+            monthQuotes.forEach(q => { if (bySede[q.sede]) bySede[q.sede].quotes += q.valor; });
+            
+            document.getElementById('monthlyReportContent').innerHTML = `
+                <div class="stats-grid" style="margin-bottom: 1.5rem;">
+                    <div class="stat-card">
+                        <div class="stat-value">${monthTasks.length}</div>
+                        <div class="stat-label">Tareas Creadas</div>
+                    </div>
+                    <div class="stat-card" style="border-left-color: var(--success);">
+                        <div class="stat-value" style="color: var(--success);">${formatCurrency(totalCompras)}</div>
+                        <div class="stat-label">Total en Compras</div>
+                    </div>
+                    <div class="stat-card" style="border-left-color: var(--info);">
+                        <div class="stat-value" style="color: var(--info);">${formatCurrency(totalCotizaciones)}</div>
+                        <div class="stat-label">Total Cotizado</div>
+                    </div>
+                    <div class="stat-card" style="border-left-color: var(--warning);">
+                        <div class="stat-value" style="color: var(--warning);">${monthTasks.filter(t => t.estado === 'Completado').length}</div>
+                        <div class="stat-label">Tareas Completadas</div>
+                    </div>
+                </div>
+                
+                <h3 style="color: var(--primary); margin: 1.5rem 0 1rem;">Resumen por Sede</h3>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Sede</th>
+                                <th>Tareas</th>
+                                <th>Compras</th>
+                                <th>Cotizaciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${Object.entries(bySede).filter(([_, v]) => v.tasks > 0 || v.purchases > 0 || v.quotes > 0).map(([sede, info]) => `
+                            <tr>
+                                <td><strong>${sede}</strong></td>
+                                <td>${info.tasks}</td>
+                                <td>${formatCurrency(info.purchases)}</td>
+                                <td>${formatCurrency(info.quotes)}</td>
+                            </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+                
+                <h3 style="color: var(--primary); margin: 1.5rem 0 1rem;">Detalle de Actividades</h3>
+                <div class="timeline">
+                    ${monthTasks.map(t => `
+                    <div class="timeline-item">
+                        <div class="timeline-date">${formatDate(t.fechaIngreso)}</div>
+                        <div class="timeline-content">
+                            <strong>${t.titulo}</strong> - ${t.sede}<br>
+                            <span style="color: var(--text-light);">Responsable: ${t.responsable} | Estado: ${t.estado}</span>
+                        </div>
+                    </div>
+                    `).join('')}
+                    ${monthTasks.length === 0 ? '<div style="color: var(--text-light); padding: 1rem;">No hay actividades registradas este mes</div>' : ''}
+                </div>
+            `;
+        }
+
+        function generateProviderReport() {
+            document.getElementById('providerReportSection').classList.remove('hidden');
+            document.getElementById('monthlyReportSection').classList.add('hidden');
+            
+            let html = '';
+            data.providers.forEach(prov => {
+                const tasks = data.tasks.filter(t => t.responsable === prov.nombre);
+                const quotes = data.quotes.filter(q => q.proveedor === prov.nombre);
+                const purchases = data.purchases.filter(p => p.proveedor === prov.nombre);
+                const totalCompras = purchases.reduce((sum, p) => sum + p.valor, 0);
+                
+                html += `
+                <div class="card" style="margin-bottom: 1.5rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                        <div>
+                            <div style="font-weight: 600; color: var(--primary); font-size: 1.1rem;">${prov.nombre}</div>
+                            <div style="color: var(--text-light); font-size: 0.9rem;">${prov.empresa} | ${prov.especialidad}</div>
+                        </div>
+                        <span class="badge ${prov.estado === 'Activo' ? 'badge-success' : 'badge-warning'}">${prov.estado}</span>
+                    </div>
+                    
+                    <div class="grid-3" style="margin-bottom: 1rem;">
+                        <div class="stat-card" style="padding: 1rem;">
+                            <div class="stat-value" style="font-size: 1.5rem;">${tasks.length}</div>
+                            <div class="stat-label">Tareas</div>
+                        </div>
+                        <div class="stat-card" style="padding: 1rem;">
+                            <div class="stat-value" style="font-size: 1.5rem;">${quotes.length}</div>
+                            <div class="stat-label">Cotizaciones</div>
+                        </div>
+                        <div class="stat-card" style="padding: 1rem;">
+                            <div class="stat-value" style="font-size: 1.5rem;">${formatCurrency(totalCompras)}</div>
+                            <div class="stat-label">En Compras</div>
+                        </div>
+                    </div>
+                    
+                    ${tasks.length > 0 ? `
+                    <div style="margin-top: 1rem;">
+                        <div style="font-weight: 600; color: var(--text-light); margin-bottom: 0.5rem; font-size: 0.9rem;">TAREAS ASIGNADAS:</div>
+                        <div class="provider-task-list">
+                            ${tasks.map(t => `
+                            <div class="provider-task-item">
+                                <div class="provider-task-info">
+                                    <div class="provider-task-title">${t.titulo}</div>
+                                    <div class="provider-task-sede">${t.sede} | Ingreso: ${formatDate(t.fechaIngreso)}</div>
+                                </div>
+                                <span class="badge ${t.estado === 'Completado' ? 'badge-success' : t.estado === 'En Progreso' ? 'badge-info' : 'badge-warning'}">${t.estado}</span>
+                            </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                    ` : ''}
+                    
+                    <div style="margin-top: 1rem; text-align: right;">
+                        <button class="btn btn-sm btn-secondary" onclick="exportProviderPDF('${prov.id}')">📄 Exportar PDF</button>
+                    </div>
+                </div>
+                `;
+            });
+            
+            document.getElementById('providerReportContent').innerHTML = html || '<div class="empty-state">No hay proveedores registrados</div>';
+        }
+
+        function exportFullReportPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            doc.setFontSize(20);
+            doc.setTextColor(26, 35, 126);
+            doc.text('Óptica Santa Lucía - Reporte Consolidado', 14, 20);
+            doc.setFontSize(11);
+            doc.text(`Generado: ${new Date().toLocaleDateString('es-CO')}`, 14, 28);
+            
+            let y = 40;
+            
+            // Resumen General
+            doc.setFontSize(14);
+            doc.text('Resumen General', 14, y);
+            y += 10;
+            
+            doc.setFontSize(10);
+            doc.text(`Total Tareas: ${data.tasks.length}`, 14, y);
+            doc.text(`Total Proveedores: ${data.providers.length}`, 80, y);
+            doc.text(`Total Cotizaciones: ${data.quotes.length}`, 150, y);
+            y += 7;
+            doc.text(`Total Compras: ${data.purchases.length}`, 14, y);
+            doc.text(`Permisos Vencidos: ${data.permisos.filter(p => getPermisoStatus(p).status === 'Vencido').length}`, 80, y);
+            y += 15;
+            
+            // Tareas
+            if (y > 250) { doc.addPage(); y = 20; }
+            doc.setFontSize(14);
+            doc.text('Tareas', 14, y);
+            y += 8;
+            
+            if (data.tasks.length > 0) {
+                doc.autoTable({
+                    startY: y,
+                    head: [['Título', 'Sede', 'Responsable', 'Estado']],
+                    body: data.tasks.map(t => [t.titulo, t.sede, t.responsable, t.estado]),
+                    theme: 'striped',
+                    headStyles: { fillColor: [26, 35, 126] },
+                    styles: { fontSize: 9 }
+                });
+                y = doc.lastAutoTable.finalY + 10;
+            }
+            
+            // Compras
+            if (y > 220) { doc.addPage(); y = 20; }
+            doc.setFontSize(14);
+            doc.text('Compras', 14, y);
+            y += 8;
+            
+            if (data.purchases.length > 0) {
+                doc.autoTable({
+                    startY: y,
+                    head: [['Descripción', 'Proveedor', 'Sede', 'Valor', 'Estado']],
+                    body: data.purchases.map(p => [p.descripcion, p.proveedor, p.sede, formatCurrency(p.valor), p.estado]),
+                    theme: 'striped',
+                    headStyles: { fillColor: [26, 35, 126] },
+                    styles: { fontSize: 9 }
+                });
+            }
+            
+            doc.save('OSL_Reporte_Consolidado.pdf');
+            showToast('Reporte consolidado exportado');
+        }
+
+        // ==================== INICIALIZACIÓN ====================
+        document.addEventListener('DOMContentLoaded', function() {
+            loadData();
+            renderTareas();
+            
+            // Cerrar modales al hacer clic fuera
+            document.querySelectorAll('.modal-overlay').forEach(modal => {
+                modal.addEventListener('click', function(e) {
+                    if (e.target === this) this.classList.remove('active');
+                });
+            });
+        });
+    </script>
+</body>
+</html>
