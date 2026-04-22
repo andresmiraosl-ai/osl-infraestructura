@@ -1,0 +1,2433 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OSL - Gestión de Infraestructura</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            color-scheme: light;
+            --primary: #0a2540;
+            --primary-light: #1a3a5c;
+            --accent: #3b82f6;
+            --accent-light: #93c5fd;
+            --success: #10b981;
+            --success-light: #d1fae5;
+            --warning: #f59e0b;
+            --warning-light: #fef3c7;
+            --error: #ef4444;
+            --error-light: #fee2e2;
+            --border: #e5e7eb;
+            --bg-light: #f5f7fa;
+            --text-dark: #1f2937;
+            --text-muted: #6b7280;
+        }
+
+        html, body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg-light);
+            color: var(--text-dark);
+            height: 100%;
+        }
+
+        body {
+            display: flex;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 250px;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid var(--primary-light);
+            position: relative;
+            transition: transform 0.3s ease;
+            z-index: 1000;
+        }
+
+        .sidebar.hidden {
+            transform: translateX(-100%);
+            position: fixed;
+            height: 100vh;
+            box-shadow: 2px 0 8px rgba(0,0,0,0.3);
+        }
+
+        .sidebar-header {
+            padding: 24px 16px;
+            border-bottom: 1px solid var(--primary-light);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            width: 32px;
+            height: 32px;
+            background: var(--accent);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 16px;
+        }
+
+        .logo-text {
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .nav-menu {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px 0;
+        }
+
+        .nav-item {
+            padding: 12px 16px;
+            cursor: pointer;
+            border-left: 3px solid transparent;
+            transition: background 0.15s;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 14px;
+            color: rgba(255,255,255,0.8);
+        }
+
+        .nav-item:hover {
+            background: var(--primary-light);
+        }
+
+        .nav-item.active {
+            background: var(--primary-light);
+            border-left-color: var(--accent);
+            color: white;
+            font-weight: 500;
+        }
+
+        .nav-icon {
+            width: 18px;
+            height: 18px;
+            display: inline-flex;
+        }
+
+        .sidebar-footer {
+            padding: 12px 16px;
+            border-top: 1px solid var(--primary-light);
+            font-size: 12px;
+        }
+
+        .btn-reset {
+            width: 100%;
+            padding: 8px 12px;
+            background: var(--error);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+            transition: background 0.15s;
+            margin-bottom: 8px;
+        }
+
+        .btn-reset:hover {
+            background: #dc2626;
+        }
+
+        .header {
+            background: white;
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .menu-toggle {
+            display: none;
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: var(--primary);
+        }
+
+        .main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+        }
+
+        .section-title {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            color: var(--primary);
+        }
+
+        .btn {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-light);
+        }
+
+        .btn-secondary {
+            background: white;
+            color: var(--primary);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg-light);
+        }
+
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        .badge {
+            display: inline-flex;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .badge-success {
+            background: var(--success-light);
+            color: #065f46;
+        }
+
+        .badge-warning {
+            background: var(--warning-light);
+            color: #92400e;
+        }
+
+        .badge-error {
+            background: var(--error-light);
+            color: #7f1d1d;
+        }
+
+        .badge-info {
+            background: #dbeafe;
+            color: #0c4a6e;
+        }
+
+        .chip {
+            display: inline-flex;
+            padding: 4px 12px;
+            border-radius: 16px;
+            font-size: 13px;
+            background: var(--bg-light);
+            border: 1px solid var(--border);
+        }
+
+        .chip-osl {
+            background: #dbeafe;
+            border-color: var(--accent);
+            color: #0c4a6e;
+            font-weight: 500;
+        }
+
+        .chip-provider {
+            background: #fce7f3;
+            border-color: #ec4899;
+            color: #831843;
+            font-weight: 500;
+        }
+
+        input, select, textarea {
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 14px;
+            transition: border-color 0.15s;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-dark);
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+        }
+
+        .form-error {
+            color: var(--error);
+            font-size: 12px;
+            margin-top: 4px;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+
+        .modal {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 20px 25px rgba(0, 0, 0, 0.15);
+            width: 90%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: slideUp 0.2s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .modal-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h2 {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: var(--text-muted);
+        }
+
+        .modal-body {
+            padding: 24px;
+        }
+
+        .modal-footer {
+            padding: 16px 24px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            padding: 14px 20px;
+            background: var(--primary);
+            color: white;
+            border-radius: 6px;
+            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.2);
+            animation: slideIn 0.3s ease;
+            z-index: 3000;
+        }
+
+        .toast.success {
+            background: var(--success);
+        }
+
+        .toast.error {
+            background: var(--error);
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(100%);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .tabs-container {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 24px;
+            overflow-x: auto;
+            padding-bottom: 8px;
+        }
+
+        .tab {
+            padding: 8px 16px;
+            border: none;
+            background: white;
+            color: var(--text-muted);
+            border-bottom: 2px solid transparent;
+            cursor: pointer;
+            font-weight: 500;
+            font-size: 14px;
+            white-space: nowrap;
+            transition: all 0.15s;
+        }
+
+        .tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        .tab:hover {
+            color: var(--primary);
+        }
+
+        .kanban-board {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 20px;
+        }
+
+        .kanban-column {
+            background: #f0f4f8;
+            border-radius: 8px;
+            padding: 16px;
+            min-height: 400px;
+        }
+
+        .kanban-column-title {
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: var(--text-dark);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .kanban-count {
+            font-size: 12px;
+            background: var(--primary);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 10px;
+        }
+
+        .task-card {
+            background: white;
+            border-radius: 6px;
+            padding: 12px;
+            margin-bottom: 12px;
+            border-left: 4px solid var(--accent);
+            cursor: move;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            transition: box-shadow 0.15s;
+        }
+
+        .task-card:hover {
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .task-card.drag {
+            opacity: 0.5;
+        }
+
+        .task-title {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--text-dark);
+            font-size: 14px;
+        }
+
+        .task-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 12px;
+        }
+
+        .task-responsible {
+            display: flex;
+            gap: 6px;
+        }
+
+        .task-date {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .task-date.overdue {
+            color: var(--error);
+            font-weight: 600;
+        }
+
+        .task-actions {
+            display: flex;
+            gap: 6px;
+            justify-content: flex-end;
+        }
+
+        .btn-card {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 18px;
+            padding: 2px;
+            transition: color 0.15s;
+        }
+
+        .btn-card:hover {
+            color: var(--primary);
+        }
+
+        .table-container {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        thead {
+            background: var(--bg-light);
+            border-bottom: 2px solid var(--border);
+        }
+
+        th {
+            padding: 12px 16px;
+            text-align: left;
+            font-weight: 600;
+            color: var(--text-dark);
+        }
+
+        td {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        tbody tr:hover {
+            background: var(--bg-light);
+        }
+
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            transition: box-shadow 0.15s;
+            cursor: pointer;
+        }
+
+        .card:hover {
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 16px;
+        }
+
+        .card-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-dark);
+        }
+
+        .card-content {
+            font-size: 14px;
+            line-height: 1.6;
+            color: var(--text-muted);
+        }
+
+        .card-footer {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+            justify-content: flex-end;
+        }
+
+        .status-light {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 6px;
+        }
+
+        .status-light.vigente {
+            background: var(--success);
+        }
+
+        .status-light.porvencer {
+            background: var(--warning);
+        }
+
+        .status-light.vencido {
+            background: var(--error);
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .kpi-card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            border-top: 4px solid var(--accent);
+        }
+
+        .kpi-label {
+            font-size: 12px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .kpi-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 48px 24px;
+            color: var(--text-muted);
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+        }
+
+        .empty-state h3 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--text-dark);
+        }
+
+        .filter-bar {
+            background: white;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 24px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+        }
+
+        .filter-bar select {
+            width: 100%;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                position: fixed;
+                height: 100vh;
+                left: 0;
+                top: 0;
+            }
+
+            .sidebar.hidden {
+                transform: translateX(-100%);
+            }
+
+            .main {
+                width: 100%;
+            }
+
+            .menu-toggle {
+                display: block;
+            }
+
+            .header {
+                padding: 16px;
+            }
+
+            .content {
+                padding: 16px;
+            }
+
+            .kanban-board {
+                grid-template-columns: 1fr;
+            }
+
+            .kpi-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .filter-bar {
+                grid-template-columns: 1fr;
+            }
+
+            table {
+                font-size: 12px;
+            }
+
+            th, td {
+                padding: 8px 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="logo-icon">OSL</div>
+            <div class="logo-text">OSL</div>
+        </div>
+        <nav class="nav-menu" id="navMenu">
+            <div class="nav-item active" data-module="tareas">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                </svg>
+                Tareas
+            </div>
+            <div class="nav-item" data-module="permisos">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M15 3H9a6 6 0 00-6 6v12a6 6 0 006 6h6a6 6 0 006-6V9a6 6 0 00-6-6z"></path>
+                </svg>
+                Permisos
+            </div>
+            <div class="nav-item" data-module="proveedores">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M16 11a2 2 0 100-4 2 2 0 000 4z"></path>
+                </svg>
+                Proveedores
+            </div>
+            <div class="nav-item" data-module="cotizaciones">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"></path>
+                </svg>
+                Cotizaciones
+            </div>
+            <div class="nav-item" data-module="compras">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="9" cy="21" r="1"></circle>
+                    <circle cx="20" cy="21" r="1"></circle>
+                    <path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"></path>
+                </svg>
+                Compras
+            </div>
+            <div class="nav-item" data-module="reportes">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="20" x2="18" y2="10"></line>
+                    <line x1="12" y1="20" x2="12" y2="4"></line>
+                    <line x1="6" y1="20" x2="6" y2="14"></line>
+                </svg>
+                Reportes
+            </div>
+        </nav>
+        <div class="sidebar-footer">
+            <button class="btn-reset" id="btnReset">Reiniciar datos</button>
+            <div style="margin-top: 12px; font-size: 11px; color: rgba(255,255,255,0.6);">
+                Optica Santa Lucia<br>v1.0 - 2026
+            </div>
+        </div>
+    </aside>
+
+    <div class="main">
+        <header class="header">
+            <h1 id="pageTitle">Tareas</h1>
+            <button class="menu-toggle" id="menuToggle">☰</button>
+        </header>
+        <div class="content" id="content"></div>
+    </div>
+
+    <script>
+        const DB_KEY = 'osl_infra_db_v1';
+        const DATE_TODAY = '2026-04-22';
+
+        let db = {
+            sedes: [],
+            personal: [],
+            proveedores: [],
+            tareas: [],
+            permisos: [],
+            cotizaciones: [],
+            ordenes: []
+        };
+
+        function saveDB() {
+            localStorage.setItem(DB_KEY, JSON.stringify(db));
+        }
+
+        function loadDB() {
+            const stored = localStorage.getItem(DB_KEY);
+            if (stored) {
+                db = JSON.parse(stored);
+            } else {
+                initSeedData();
+                saveDB();
+            }
+        }
+
+        function initSeedData() {
+            db.sedes = [
+                { id: generateId(), nombre: 'Torre Medica El Tesoro', ciudad: 'Medellin' },
+                { id: generateId(), nombre: 'Puerta del Norte', ciudad: 'Bello' },
+                { id: generateId(), nombre: 'San Diego', ciudad: 'Medellin' },
+                { id: generateId(), nombre: 'Viva Barranquilla', ciudad: 'Barranquilla' },
+                { id: generateId(), nombre: 'Santafe', ciudad: 'Bogota' },
+                { id: generateId(), nombre: 'Poblado', ciudad: 'Medellin' },
+                { id: generateId(), nombre: 'Rionegro', ciudad: 'Rionegro' },
+                { id: generateId(), nombre: 'Itagui', ciudad: 'Itagui' },
+                { id: generateId(), nombre: 'Uraba', ciudad: 'Apartado' }
+            ];
+
+            db.personal = [
+                { id: generateId(), nombre: 'Andres Mira', rol: 'Coordinador' },
+                { id: generateId(), nombre: 'Tecnico 1', rol: 'Tecnico' },
+                { id: generateId(), nombre: 'Tecnico 2', rol: 'Tecnico' }
+            ];
+
+            const sedeIds = db.sedes.map(s => s.id);
+            db.proveedores = [
+                {
+                    id: generateId(),
+                    nombre: 'AHM Company',
+                    empresa: 'AHM Company S.A.S.',
+                    telefono: '3001234567',
+                    especialidad: 'Construccion',
+                    sedeIds: [sedeIds[0], sedeIds[1]],
+                    estado: 'Activo',
+                    historial: []
+                },
+                {
+                    id: generateId(),
+                    nombre: 'Jaiber Gomez',
+                    empresa: 'Jaiber Gomez Remodelaciones',
+                    telefono: '3007654321',
+                    especialidad: 'Remodelaciones',
+                    sedeIds: [sedeIds[2], sedeIds[5]],
+                    estado: 'Activo',
+                    historial: []
+                },
+                {
+                    id: generateId(),
+                    nombre: 'Ingenieria Acustica',
+                    empresa: 'Ingenieria Acustica y Soluciones',
+                    telefono: '3009876543',
+                    especialidad: 'Acustica',
+                    sedeIds: [sedeIds[1], sedeIds[3]],
+                    estado: 'Activo',
+                    historial: []
+                }
+            ];
+
+            db.tareas = [
+                {
+                    id: generateId(),
+                    sedeId: sedeIds[0],
+                    titulo: 'Instalacion de vidrios blindados',
+                    descripcion: 'Instalar vidrios blindados en la entrada principal',
+                    responsableId: db.proveedores[0].id,
+                    responsableTipo: 'proveedor',
+                    fechaIngreso: '2026-04-15',
+                    fechaTerminacion: '2026-04-25',
+                    estado: 'progreso',
+                    cotizacionId: null
+                },
+                {
+                    id: generateId(),
+                    sedeId: sedeIds[1],
+                    titulo: 'Revision de instalaciones electricas',
+                    descripcion: 'Inspeccion completa del sistema electrico',
+                    responsableId: db.personal[1].id,
+                    responsableTipo: 'osl',
+                    fechaIngreso: '2026-04-10',
+                    fechaTerminacion: '2026-04-20',
+                    estado: 'pendiente',
+                    cotizacionId: null
+                },
+                {
+                    id: generateId(),
+                    sedeId: sedeIds[2],
+                    titulo: 'Remodelacion de mostrador',
+                    descripcion: 'Actualizar diseño del mostrador de atencion',
+                    responsableId: db.proveedores[1].id,
+                    responsableTipo: 'proveedor',
+                    fechaIngreso: '2026-04-01',
+                    fechaTerminacion: '2026-04-22',
+                    estado: 'completado',
+                    cotizacionId: null
+                },
+                {
+                    id: generateId(),
+                    sedeId: sedeIds[3],
+                    titulo: 'Tratamiento acustico sala de pruebas',
+                    descripcion: 'Instalar materiales absorbentes de sonido',
+                    responsableId: db.proveedores[2].id,
+                    responsableTipo: 'proveedor',
+                    fechaIngreso: '2026-04-18',
+                    fechaTerminacion: '2026-04-28',
+                    estado: 'progreso',
+                    cotizacionId: null
+                },
+                {
+                    id: generateId(),
+                    sedeId: sedeIds[0],
+                    titulo: 'Mantenimiento preventivo HVAC',
+                    descripcion: 'Limpieza y mantenimiento de sistemas de aire',
+                    responsableId: db.personal[2].id,
+                    responsableTipo: 'osl',
+                    fechaIngreso: '2026-04-05',
+                    fechaTerminacion: '2026-04-15',
+                    estado: 'completado',
+                    cotizacionId: null
+                }
+            ];
+
+            const hoy = new Date(DATE_TODAY);
+            db.permisos = [
+                {
+                    id: generateId(),
+                    sedeId: sedeIds[0],
+                    titularId: db.personal[0].id,
+                    titularTipo: 'osl',
+                    tipo: 'Acceso general',
+                    fechaExpedicion: '2026-01-15',
+                    fechaVencimiento: '2027-01-15',
+                    estado: 'vigente'
+                },
+                {
+                    id: generateId(),
+                    sedeId: sedeIds[1],
+                    titularId: db.proveedores[0].id,
+                    titularTipo: 'proveedor',
+                    tipo: 'Trabajo en altura',
+                    fechaExpedicion: '2026-03-01',
+                    fechaVencimiento: '2026-05-01',
+                    estado: 'porvencer'
+                },
+                {
+                    id: generateId(),
+                    sedeId: sedeIds[2],
+                    titularId: db.proveedores[1].id,
+                    titularTipo: 'proveedor',
+                    tipo: 'Espacios confinados',
+                    fechaExpedicion: '2025-10-01',
+                    fechaVencimiento: '2026-04-01',
+                    estado: 'vencido'
+                },
+                {
+                    id: generateId(),
+                    sedeId: sedeIds[3],
+                    titularId: db.proveedores[2].id,
+                    titularTipo: 'proveedor',
+                    tipo: 'Ruido y vibraciones',
+                    fechaExpedicion: '2025-12-01',
+                    fechaVencimiento: '2026-12-01',
+                    estado: 'vigente'
+                },
+                {
+                    id: generateId(),
+                    sedeId: sedeIds[0],
+                    titularId: db.personal[1].id,
+                    titularTipo: 'osl',
+                    tipo: 'Acceso restringido',
+                    fechaExpedicion: '2026-02-01',
+                    fechaVencimiento: '2026-05-15',
+                    estado: 'porvencer'
+                }
+            ];
+
+            db.cotizaciones = [
+                {
+                    id: generateId(),
+                    referencia: 'COT-2026-001',
+                    proveedorId: db.proveedores[0].id,
+                    sedeId: sedeIds[0],
+                    descripcion: 'Vidrios blindados para entrada',
+                    valor: 8500000,
+                    fecha: '2026-04-10',
+                    estado: 'Aprobada',
+                    observaciones: 'Incluye instalacion',
+                    tareaId: db.tareas[0].id,
+                    ordenId: null
+                },
+                {
+                    id: generateId(),
+                    referencia: 'COT-2026-002',
+                    proveedorId: db.proveedores[1].id,
+                    sedeId: sedeIds[2],
+                    descripcion: 'Remodelacion mostrador',
+                    valor: 5200000,
+                    fecha: '2026-03-25',
+                    estado: 'Aprobada',
+                    observaciones: 'Diseño moderno',
+                    tareaId: db.tareas[2].id,
+                    ordenId: null
+                },
+                {
+                    id: generateId(),
+                    referencia: 'COT-2026-003',
+                    proveedorId: db.proveedores[2].id,
+                    sedeId: sedeIds[3],
+                    descripcion: 'Tratamiento acustico',
+                    valor: 3700000,
+                    fecha: '2026-04-18',
+                    estado: 'Pendiente de aprobacion',
+                    observaciones: 'Material de alta calidad',
+                    tareaId: db.tareas[3].id,
+                    ordenId: null
+                },
+                {
+                    id: generateId(),
+                    referencia: 'COT-2026-004',
+                    proveedorId: db.proveedores[0].id,
+                    sedeId: sedeIds[1],
+                    descripcion: 'Refuerzo estructural',
+                    valor: 12000000,
+                    fecha: '2026-04-20',
+                    estado: 'Rechazada',
+                    observaciones: 'Presupuesto alto',
+                    tareaId: null,
+                    ordenId: null
+                }
+            ];
+
+            db.ordenes = [
+                {
+                    id: generateId(),
+                    descripcion: 'Vidrios blindados para entrada',
+                    proveedorId: db.proveedores[0].id,
+                    sedeId: sedeIds[0],
+                    valor: 8500000,
+                    fechaSolicitud: '2026-04-11',
+                    fechaEntregaEstimada: '2026-04-25',
+                    estado: 'En proceso',
+                    factura: '',
+                    cotizacionId: db.cotizaciones[0].id
+                },
+                {
+                    id: generateId(),
+                    descripcion: 'Remodelacion mostrador',
+                    proveedorId: db.proveedores[1].id,
+                    sedeId: sedeIds[2],
+                    valor: 5200000,
+                    fechaSolicitud: '2026-03-26',
+                    fechaEntregaEstimada: '2026-04-22',
+                    estado: 'Recibido',
+                    factura: 'FAC-002026-0547',
+                    cotizacionId: db.cotizaciones[1].id
+                },
+                {
+                    id: generateId(),
+                    descripcion: 'Materiales de construccion varios',
+                    proveedorId: db.proveedores[0].id,
+                    sedeId: sedeIds[5],
+                    valor: 2300000,
+                    fechaSolicitud: '2026-04-12',
+                    fechaEntregaEstimada: '2026-04-24',
+                    estado: 'Solicitado',
+                    factura: '',
+                    cotizacionId: null
+                }
+            ];
+        }
+
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substr(2);
+        }
+
+        function esc(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        function formatCOP(n) {
+            return '$ ' + Math.round(n).toLocaleString('es-CO');
+        }
+
+        function formatDate(iso) {
+            if (!iso) return '--';
+            const d = new Date(iso + 'T00:00:00');
+            return d.toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' });
+        }
+
+        function daysUntil(iso) {
+            if (!iso) return null;
+            const today = new Date(DATE_TODAY);
+            const target = new Date(iso + 'T00:00:00');
+            return Math.floor((target - today) / (1000 * 60 * 60 * 24));
+        }
+
+        function permitStatus(fechaVenc) {
+            const days = daysUntil(fechaVenc);
+            if (days === null) return 'desconocido';
+            if (days < 0) return 'vencido';
+            if (days <= 15) return 'porvencer';
+            return 'vigente';
+        }
+
+        function getEntityName(id, type) {
+            if (type === 'osl') {
+                const p = db.personal.find(x => x.id === id);
+                return p ? p.nombre : 'Desconocido';
+            } else {
+                const prov = db.proveedores.find(x => x.id === id);
+                return prov ? prov.nombre : 'Desconocido';
+            }
+        }
+
+        function getSedeNameById(id) {
+            const s = db.sedes.find(x => x.id === id);
+            return s ? s.nombre : '--';
+        }
+
+        function getProveedorNameById(id) {
+            const p = db.proveedores.find(x => x.id === id);
+            return p ? p.nombre : '--';
+        }
+
+        let currentModal = null;
+
+        function openModal(title, bodyHTML, onConfirm, onCancel) {
+            closeModal();
+            const overlay = document.createElement('div');
+            overlay.className = 'modal-overlay';
+            overlay.innerHTML = `
+                <div class="modal">
+                    <div class="modal-header">
+                        <h2>${esc(title)}</h2>
+                        <button class="modal-close">X</button>
+                    </div>
+                    <div class="modal-body">${bodyHTML}</div>
+                    <div class="modal-footer">
+                        <button class="btn btn-secondary" data-action="cancel">Cancelar</button>
+                        <button class="btn btn-primary" data-action="confirm">Guardar</button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(overlay);
+            currentModal = overlay;
+
+            overlay.querySelector('[data-action="cancel"]').addEventListener('click', () => {
+                closeModal();
+                if (onCancel) onCancel();
+            });
+
+            overlay.querySelector('[data-action="confirm"]').addEventListener('click', () => {
+                const valid = validateForm(overlay.querySelector('.modal-body'));
+                if (valid) {
+                    if (onConfirm) {
+                        const data = collectFormData(overlay.querySelector('.modal-body'));
+                        onConfirm(data);
+                    }
+                    closeModal();
+                }
+            });
+
+            overlay.querySelector('.modal-close').addEventListener('click', closeModal);
+            overlay.addEventListener('click', (e) => {
+                if (e.target === overlay) closeModal();
+            });
+        }
+
+        function closeModal() {
+            if (currentModal) {
+                currentModal.remove();
+                currentModal = null;
+            }
+        }
+
+        function validateForm(container) {
+            let valid = true;
+            container.querySelectorAll('[data-required]').forEach(field => {
+                const val = field.value.trim();
+                const err = field.parentElement.querySelector('.form-error');
+                if (!val) {
+                    if (!err) {
+                        const e = document.createElement('div');
+                        e.className = 'form-error';
+                        e.textContent = 'Campo requerido';
+                        field.parentElement.appendChild(e);
+                    }
+                    valid = false;
+                } else {
+                    if (err) err.remove();
+                }
+            });
+            return valid;
+        }
+
+        function collectFormData(container) {
+            const data = {};
+            container.querySelectorAll('[data-field]').forEach(field => {
+                const name = field.getAttribute('data-field');
+                data[name] = field.value;
+            });
+            return data;
+        }
+
+        function showToast(msg, type = 'success') {
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = msg;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        let currentModule = 'tareas';
+
+        document.getElementById('navMenu').addEventListener('click', (e) => {
+            const item = e.target.closest('.nav-item');
+            if (item) {
+                const module = item.getAttribute('data-module');
+                switchModule(module);
+            }
+        });
+
+        function switchModule(module) {
+            currentModule = module;
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.querySelector(`[data-module="${module}"]`).classList.add('active');
+            closeModal();
+            renderModule(module);
+            window.scrollTo(0, 0);
+        }
+
+        function renderModule(module) {
+            const content = document.getElementById('content');
+            const titles = {
+                tareas: 'Tareas',
+                permisos: 'Permisos de Ingreso',
+                proveedores: 'Proveedores',
+                cotizaciones: 'Cotizaciones',
+                compras: 'Ordenes de Compra',
+                reportes: 'Panel de Reportes'
+            };
+            document.getElementById('pageTitle').textContent = titles[module];
+
+            if (module === 'tareas') renderTareas(content);
+            else if (module === 'permisos') renderPermisos(content);
+            else if (module === 'proveedores') renderProveedores(content);
+            else if (module === 'cotizaciones') renderCotizaciones(content);
+            else if (module === 'compras') renderCompras(content);
+            else if (module === 'reportes') renderReportes(content);
+        }
+
+        function renderTareas(content) {
+            let html = '<div class="tabs-container" id="tabsSedesContainer"></div>';
+            html += '<button class="btn btn-primary" id="btnNewTarea">+ Nueva tarea</button>';
+            html += '<div id="kanbanContainer"></div>';
+
+            content.innerHTML = html;
+
+            const sedeContainer = document.getElementById('tabsSedesContainer');
+            sedeContainer.innerHTML = db.sedes.map((s, i) =>
+                `<button class="tab ${i === 0 ? 'active' : ''}" data-sede="${s.id}">${esc(s.nombre)}</button>`
+            ).join('');
+
+            let activeSede = db.sedes[0].id;
+            sedeContainer.addEventListener('click', (e) => {
+                const tab = e.target.closest('.tab');
+                if (tab) {
+                    activeSede = tab.getAttribute('data-sede');
+                    sedeContainer.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+                    renderKanban(activeSede);
+                }
+            });
+
+            document.getElementById('btnNewTarea').addEventListener('click', () => {
+                openModalNewTarea(activeSede);
+            });
+
+            renderKanban(activeSede);
+        }
+
+        function renderKanban(sedeId) {
+            const tareasSedeEstados = {
+                pendiente: [],
+                progreso: [],
+                completado: []
+            };
+
+            db.tareas.filter(t => t.sedeId === sedeId).forEach(t => {
+                tareasSedeEstados[t.estado].push(t);
+            });
+
+            const estados = [
+                { key: 'pendiente', label: 'Pendiente' },
+                { key: 'progreso', label: 'En Progreso' },
+                { key: 'completado', label: 'Completado' }
+            ];
+
+            let html = '<div class="kanban-board">';
+            estados.forEach(est => {
+                const tareas = tareasSedeEstados[est.key];
+                html += `
+                    <div class="kanban-column" data-status="${est.key}" data-sede="${sedeId}">
+                        <div class="kanban-column-title">
+                            ${est.label}
+                            <span class="kanban-count">${tareas.length}</span>
+                        </div>
+                        <div class="tasks-list" data-status="${est.key}">
+                            ${tareas.map(t => renderTaskCard(t)).join('')}
+                        </div>
+                    </div>
+                `;
+            });
+            html += '</div>';
+
+            document.getElementById('kanbanContainer').innerHTML = html;
+
+            document.querySelectorAll('.tasks-list').forEach(list => {
+                list.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    list.style.backgroundColor = '#e0e7ff';
+                });
+                list.addEventListener('dragleave', () => {
+                    list.style.backgroundColor = 'transparent';
+                });
+                list.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    list.style.backgroundColor = 'transparent';
+                    const taskId = e.dataTransfer.getData('text/plain');
+                    const newStatus = list.getAttribute('data-status');
+                    const tarea = db.tareas.find(t => t.id === taskId);
+                    if (tarea) {
+                        tarea.estado = newStatus;
+                        saveDB();
+                        renderKanban(sedeId);
+                    }
+                });
+            });
+
+            document.querySelectorAll('.task-card').forEach(card => {
+                card.addEventListener('dragstart', (e) => {
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/plain', card.getAttribute('data-id'));
+                    card.classList.add('drag');
+                });
+                card.addEventListener('dragend', () => card.classList.remove('drag'));
+
+                card.addEventListener('click', (e) => {
+                    if (!e.target.closest('.btn-card')) {
+                        const taskId = card.getAttribute('data-id');
+                        openModalEditTarea(taskId);
+                    }
+                });
+
+                const btnLeft = card.querySelector('.btn-left');
+                if (btnLeft) {
+                    btnLeft.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const taskId = card.getAttribute('data-id');
+                        moveTarea(taskId, -1, sedeId);
+                    });
+                }
+
+                const btnRight = card.querySelector('.btn-right');
+                if (btnRight) {
+                    btnRight.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const taskId = card.getAttribute('data-id');
+                        moveTarea(taskId, 1, sedeId);
+                    });
+                }
+
+                const btnDelete = card.querySelector('.btn-delete');
+                if (btnDelete) {
+                    btnDelete.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const taskId = card.getAttribute('data-id');
+                        if (confirm('Eliminar tarea?')) {
+                            db.tareas = db.tareas.filter(t => t.id !== taskId);
+                            saveDB();
+                            renderKanban(sedeId);
+                            showToast('Tarea eliminada');
+                        }
+                    });
+                }
+            });
+        }
+
+        function renderTaskCard(tarea) {
+            const responsable = getEntityName(tarea.responsableId, tarea.responsableTipo);
+            const fechas = daysUntil(tarea.fechaTerminacion);
+            const overdue = fechas !== null && fechas < 0 && tarea.estado !== 'completado';
+
+            return `
+                <div class="task-card" data-id="${tarea.id}" draggable="true">
+                    <div class="task-title">${esc(tarea.titulo)}</div>
+                    <div class="task-meta">
+                        <div class="task-responsible">
+                            <span class="chip ${tarea.responsableTipo === 'osl' ? 'chip-osl' : 'chip-provider'}">
+                                ${esc(responsable)}
+                            </span>
+                        </div>
+                        <div class="task-date ${overdue ? 'overdue' : ''}">
+                            ${formatDate(tarea.fechaTerminacion)}
+                        </div>
+                    </div>
+                    <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 8px; line-height: 1.4;">
+                        ${esc(tarea.descripcion.substring(0, 60) + (tarea.descripcion.length > 60 ? '...' : ''))}
+                    </div>
+                    <div class="task-actions">
+                        ${['pendiente', 'progreso'].includes(tarea.estado) ? '<button class="btn-card btn-right" title="Siguiente estado">-></button>' : ''}
+                        ${['progreso', 'completado'].includes(tarea.estado) ? '<button class="btn-card btn-left" title="Estado anterior"><-</button>' : ''}
+                        <button class="btn-card btn-delete" title="Eliminar">X</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function moveTarea(taskId, direction, sedeId) {
+            const tarea = db.tareas.find(t => t.id === taskId);
+            if (!tarea) return;
+            const estados = ['pendiente', 'progreso', 'completado'];
+            const idx = estados.indexOf(tarea.estado);
+            const newIdx = idx + direction;
+            if (newIdx >= 0 && newIdx < estados.length) {
+                tarea.estado = estados[newIdx];
+                saveDB();
+                renderKanban(sedeId);
+            }
+        }
+
+        function openModalNewTarea(sedeId) {
+            const responsables = [
+                ...db.personal.map(p => ({ id: p.id, tipo: 'osl', nombre: p.nombre })),
+                ...db.proveedores.map(p => ({ id: p.id, tipo: 'proveedor', nombre: p.nombre }))
+            ];
+
+            let html = `
+                <div class="form-group">
+                    <label>Titulo *</label>
+                    <input type="text" data-field="titulo" data-required>
+                </div>
+                <div class="form-group">
+                    <label>Descripcion *</label>
+                    <textarea data-field="descripcion" data-required></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Responsable *</label>
+                    <select data-field="responsableId" data-required>
+                        <option value="">Seleccionar...</option>
+                        ${responsables.map(r => `<option value="${r.id}" data-tipo="${r.tipo}">${esc(r.nombre)}</option>`).join('')}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Fecha de ingreso *</label>
+                    <input type="date" data-field="fechaIngreso" value="${DATE_TODAY}" data-required>
+                </div>
+                <div class="form-group">
+                    <label>Fecha de terminacion estimada *</label>
+                    <input type="date" data-field="fechaTerminacion" data-required>
+                </div>
+            `;
+
+            openModal('Nueva Tarea', html, (data) => {
+                const responsable = responsables.find(r => r.id === data.responsableId);
+                db.tareas.push({
+                    id: generateId(),
+                    sedeId: sedeId,
+                    titulo: data.titulo,
+                    descripcion: data.descripcion,
+                    responsableId: data.responsableId,
+                    responsableTipo: responsable.tipo,
+                    fechaIngreso: data.fechaIngreso,
+                    fechaTerminacion: data.fechaTerminacion,
+                    estado: 'pendiente',
+                    cotizacionId: null
+                });
+                saveDB();
+                renderKanban(sedeId);
+                showToast('Tarea creada exitosamente');
+            });
+        }
+
+        function openModalEditTarea(taskId) {
+            const tarea = db.tareas.find(t => t.id === taskId);
+            if (!tarea) return;
+
+            const responsables = [
+                ...db.personal.map(p => ({ id: p.id, tipo: 'osl', nombre: p.nombre })),
+                ...db.proveedores.map(p => ({ id: p.id, tipo: 'proveedor', nombre: p.nombre }))
+            ];
+
+            let html = `
+                <div class="form-group">
+                    <label>Titulo *</label>
+                    <input type="text" data-field="titulo" value="${esc(tarea.titulo)}" data-required>
+                </div>
+                <div class="form-group">
+                    <label>Descripcion *</label>
+                    <textarea data-field="descripcion" data-required>${esc(tarea.descripcion)}</textarea>
+                </div>
+                <div class="form-group">
+                    <label>Responsable *</label>
+                    <select data-field="responsableId" data-required>
+                        ${responsables.map(r => `<option value="${r.id}" data-tipo="${r.tipo}" ${r.id === tarea.responsableId ? 'selected' : ''}>${esc(r.nombre)}</option>`).join('')}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Fecha de ingreso *</label>
+                    <input type="date" data-field="fechaIngreso" value="${tarea.fechaIngreso}" data-required>
+                </div>
+                <div class="form-group">
+                    <label>Fecha de terminacion estimada *</label>
+                    <input type="date" data-field="fechaTerminacion" value="${tarea.fechaTerminacion}" data-required>
+                </div>
+                <div class="form-group">
+                    <label>Estado *</label>
+                    <select data-field="estado" data-required>
+                        <option value="pendiente" ${tarea.estado === 'pendiente' ? 'selected' : ''}>Pendiente</option>
+                        <option value="progreso" ${tarea.estado === 'progreso' ? 'selected' : ''}>En Progreso</option>
+                        <option value="completado" ${tarea.estado === 'completado' ? 'selected' : ''}>Completado</option>
+                    </select>
+                </div>
+            `;
+
+            openModal('Editar Tarea', html, (data) => {
+                const responsable = responsables.find(r => r.id === data.responsableId);
+                Object.assign(tarea, {
+                    titulo: data.titulo,
+                    descripcion: data.descripcion,
+                    responsableId: data.responsableId,
+                    responsableTipo: responsable.tipo,
+                    fechaIngreso: data.fechaIngreso,
+                    fechaTerminacion: data.fechaTerminacion,
+                    estado: data.estado
+                });
+                saveDB();
+                renderKanban(tarea.sedeId);
+                showToast('Tarea actualizada');
+            });
+        }
+
+        function renderPermisos(content) {
+            let html = `
+                <div>
+                    <button class="btn btn-primary" id="btnNewPermiso">+ Nuevo permiso</button>
+                </div>
+                <div style="margin-top: 24px;">
+                    <h3 class="section-title">Personal OSL</h3>
+                    ${renderPermisosTable(db.permisos.filter(p => p.titularTipo === 'osl'))}
+                </div>
+                <div style="margin-top: 24px;">
+                    <h3 class="section-title">Proveedores Externos</h3>
+                    ${renderPermisosTable(db.permisos.filter(p => p.titularTipo === 'proveedor'))}
+                </div>
+            `;
+            content.innerHTML = html;
+
+            document.getElementById('btnNewPermiso').addEventListener('click', () => {
+                openModalNewPermiso();
+            });
+        }
+
+        function renderPermisosTable(permisos) {
+            if (permisos.length === 0) {
+                return '<div class="empty-state"><div class="empty-state-icon">--</div><h3>Sin permisos</h3></div>';
+            }
+
+            let html = `
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Titular</th>
+                                <th>Sede</th>
+                                <th>Tipo</th>
+                                <th>Expedicion</th>
+                                <th>Vencimiento</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+
+            permisos.forEach(p => {
+                const status = permitStatus(p.fechaVencimiento);
+                const statusColors = {
+                    vigente: 'vigente',
+                    porvencer: 'porvencer',
+                    vencido: 'vencido'
+                };
+                const titular = getEntityName(p.titularId, p.titularTipo);
+
+                html += `
+                    <tr>
+                        <td>${esc(titular)}</td>
+                        <td>${esc(getSedeNameById(p.sedeId))}</td>
+                        <td>${esc(p.tipo)}</td>
+                        <td>${formatDate(p.fechaExpedicion)}</td>
+                        <td>${formatDate(p.fechaVencimiento)}</td>
+                        <td>
+                            <div style="display: flex; align-items: center; gap: 6px;">
+                                <span class="status-light ${statusColors[status]}"></span>
+                                <span style="font-size: 12px; text-transform: uppercase;">
+                                    ${status === 'vigente' ? 'Vigente' : status === 'porvencer' ? 'Por vencer' : 'Vencido'}
+                                </span>
+                            </div>
+                        </td>
+                        <td>
+                            <button class="btn btn-secondary btn-small" onclick="openModalEditPermiso('${p.id}')">Editar</button>
+                            <button class="btn btn-secondary btn-small" onclick="deletePermiso('${p.id}')" style="color: var(--error);">Eliminar</button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            html += `</tbody></table></div>`;
+            return html;
+        }
+
+        function openModalNewPermiso() {
+            let html = `
+                <div class="form-group">
+                    <label>Titular *</label>
+                    <select data-field="titularId" data-required>
+                        <option value="">Seleccionar...</option>
+                        <optgroup label="Personal OSL">
+                            ${db.personal.map(p => `<option value="${p.id}" data-tipo="osl">${esc(p.nombre)}</option>`).join('')}
+                        </optgroup>
+                        <optgroup label="Proveedores">
+                            ${db.proveedores.map(p => `<option value="${p.id}" data-tipo="proveedor">${esc(p.nombre)}</option>`).join('')}
+                        </optgroup>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Sede *</label>
+                    <select data-field="sedeId" data-required>
+                        <option value="">Seleccionar...</option>
+                        ${db.sedes.map(s => `<option value="${s.id}">${esc(s.nombre)}</option>`).join('')}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Tipo de Permiso *</label>
+                    <input type="text" data-field="tipo" placeholder="Ej: Acceso general, Trabajo en altura" data-required>
+                </div>
+                <div class="form-group">
+                    <label>Fecha de Expedicion *</label>
+                    <input type="date" data-field="fechaExpedicion" value="${DATE_TODAY}" data-required>
+                </div>
+                <div class="form-group">
+                    <label>Fecha de Vencimiento *</label>
+                    <input type="date" data-field="fechaVencimiento" data-required>
+                </div>
+            `;
+
+            openModal('Nuevo Permiso', html, (data) => {
+                db.permisos.push({
+                    id: generateId(),
+                    sedeId: data.sedeId,
+                    titularId: data.titularId,
+                    titularTipo: document.querySelector(`[data-field="titularId"] option[value="${data.titularId}"]`).getAttribute('data-tipo'),
+                    tipo: data.tipo,
+                    fechaExpedicion: data.fechaExpedicion,
+                    fechaVencimiento: data.fechaVencimiento,
+                    estado: permitStatus(data.fechaVencimiento)
+                });
+                saveDB();
+                renderPermisos(document.getElementById('content'));
+                showToast('Permiso creado exitosamente');
+            });
+        }
+
+        function openModalEditPermiso(permisoId) {
+            const permiso = db.permisos.find(p => p.id === permisoId);
+            if (!permiso) return;
+
+            let html = `
+                <div class="form-group">
+                    <label>Tipo de Permiso *</label>
+                    <input type="text" data-field="tipo" value="${esc(permiso.tipo)}" data-required>
+                </div>
+                <div class="form-group">
+                    <label>Fecha de Expedicion *</label>
+                    <input type="date" data-field="fechaExpedicion" value="${permiso.fechaExpedicion}" data-required>
+                </div>
+                <div class="form-group">
+                    <label>Fecha de Vencimiento *</label>
+                    <input type="date" data-field="fechaVencimiento" value="${permiso.fechaVencimiento}" data-required>
+                </div>
+            `;
+
+            openModal('Editar Permiso', html, (data) => {
+                Object.assign(permiso, {
+                    tipo: data.tipo,
+                    fechaExpedicion: data.fechaExpedicion,
+                    fechaVencimiento: data.fechaVencimiento,
+                    estado: permitStatus(data.fechaVencimiento)
+                });
+                saveDB();
+                renderPermisos(document.getElementById('content'));
+                showToast('Permiso actualizado');
+            });
+        }
+
+        function deletePermiso(permisoId) {
+            if (confirm('Eliminar permiso?')) {
+                db.permisos = db.permisos.filter(p => p.id !== permisoId);
+                saveDB();
+                renderPermisos(document.getElementById('content'));
+                showToast('Permiso eliminado');
+            }
+        }
+
+        function renderProveedores(content) {
+            let html = `
+                <button class="btn btn-primary" id="btnNewProveedor">+ Nuevo proveedor</button>
+                <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; margin-top: 24px;" id="proveedoresGrid">
+            `;
+
+            if (db.proveedores.length === 0) {
+                content.innerHTML = html + '</div>' + '<div class="empty-state"><h3>Sin proveedores</h3></div>';
+            } else {
+                html += db.proveedores.map(p => `
+                    <div class="card" onclick="openModalProveedorDetail('${p.id}')">
+                        <div class="card-header">
+                            <div>
+                                <div class="card-title">${esc(p.nombre)}</div>
+                                <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">${esc(p.especialidad)}</div>
+                            </div>
+                            <span class="badge badge-success">${esc(p.estado)}</span>
+                        </div>
+                        <div class="card-content">
+                            <p><strong>Empresa:</strong> ${esc(p.empresa)}</p>
+                            <p><strong>Telefono:</strong> ${esc(p.telefono)}</p>
+                            <p><strong>Sedes:</strong> ${p.sedeIds.map(id => getSedeNameById(id)).join(', ')}</p>
+                        </div>
+                    </div>
+                `).join('') + '</div>';
+
+                content.innerHTML = html;
+            }
+
+            document.getElementById('btnNewProveedor').addEventListener('click', () => {
+                openModalNewProveedor();
+            });
+        }
+
+        function openModalNewProveedor() {
+            let html = `
+                <div class="form-group">
+                    <label>Nombre *</label>
+                    <input type="text" data-field="nombre" data-required>
+                </div>
+                <div class="form-group">
+                    <label>Empresa *</label>
+                    <input type="text" data-field="empresa" data-required>
+                </div>
+                <div class="form-group">
+                    <label>Telefono *</label>
+                    <input type="text" data-field="telefono" data-required>
+                </div>
+                <div class="form-group">
+                    <label>Especialidad *</label>
+                    <input type="text" data-field="especialidad" data-required>
+                </div>
+                <div class="form-group">
+                    <label>Sedes</label>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                        ${db.sedes.map(s => `
+                            <label style="display: flex; align-items: center; gap: 6px; font-weight: normal;">
+                                <input type="checkbox" data-field="sede" value="${s.id}"> ${esc(s.nombre)}
+                            </label>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+
+            openModal('Nuevo Proveedor', html, (data) => {
+                const sedeIds = Array.from(document.querySelectorAll('[data-field="sede"]:checked')).map(c => c.value);
+                db.proveedores.push({
+                    id: generateId(),
+                    nombre: data.nombre,
+                    empresa: data.empresa,
+                    telefono: data.telefono,
+                    especialidad: data.especialidad,
+                    sedeIds: sedeIds,
+                    estado: 'Activo',
+                    historial: []
+                });
+                saveDB();
+                renderProveedores(document.getElementById('content'));
+                showToast('Proveedor creado exitosamente');
+            });
+        }
+
+        function openModalProveedorDetail(proveedorId) {
+            const prov = db.proveedores.find(p => p.id === proveedorId);
+            if (!prov) return;
+
+            const permisossProv = db.permisos.filter(p => p.titularId === proveedorId && p.titularTipo === 'proveedor');
+            const tareasAsignadas = db.tareas.filter(t => t.responsableId === proveedorId && t.responsableTipo === 'proveedor');
+
+            let html = `
+                <h3 style="margin-bottom: 12px;">${esc(prov.nombre)}</h3>
+                <div style="margin-bottom: 16px;">
+                    <p><strong>Empresa:</strong> ${esc(prov.empresa)}</p>
+                    <p><strong>Telefono:</strong> ${esc(prov.telefono)}</p>
+                    <p><strong>Especialidad:</strong> ${esc(prov.especialidad)}</p>
+                    <p><strong>Estado:</strong> <span class="badge badge-success">${esc(prov.estado)}</span></p>
+                </div>
+
+                <h4 style="margin-top: 20px; margin-bottom: 12px; font-weight: 600;">Permisos por Sede</h4>
+                ${permisossProv.length === 0 ? '<p style="color: var(--text-muted); font-size: 14px;">Sin permisos registrados</p>' : `
+                    <div style="display: grid; gap: 8px;">
+                        ${prov.sedeIds.map(sedeId => {
+                            const permisosSede = permisossProv.filter(p => p.sedeId === sedeId);
+                            const status = permisosSede.length > 0 ? permitStatus(permisosSede[0].fechaVencimiento) : null;
+                            return `
+                                <div style="padding: 8px 12px; background: var(--bg-light); border-radius: 6px; display: flex; justify-content: space-between; align-items: center;">
+                                    <span>${esc(getSedeNameById(sedeId))}</span>
+                                    ${permisosSede.length > 0 ? `<span class="status-light ${status}"></span>` : '<span style="color: var(--text-muted); font-size: 12px;">Sin permiso</span>'}
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                `}
+
+                <h4 style="margin-top: 20px; margin-bottom: 12px; font-weight: 600;">Tareas Asignadas</h4>
+                ${tareasAsignadas.length === 0 ? '<p style="color: var(--text-muted); font-size: 14px;">Sin tareas asignadas</p>' : `
+                    <div style="display: grid; gap: 8px;">
+                        ${tareasAsignadas.map(t => `
+                            <div style="padding: 8px 12px; background: var(--bg-light); border-radius: 6px;">
+                                <div style="font-size: 13px; font-weight: 500;">${esc(t.titulo)}</div>
+                                <div style="font-size: 12px; color: var(--text-muted);">
+                                    ${esc(getSedeNameById(t.sedeId))} - ${esc(t.estado)}
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `}
+            `;
+
+            openModal(`Detalle: ${prov.nombre}`, html);
+        }
+
+        function renderCotizaciones(content) {
+            let html = `
+                <button class="btn btn-primary" id="btnNewCotizacion">+ Nueva cotizacion</button>
+                <div style="margin-top: 24px;" class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Referencia</th>
+                                <th>Proveedor</th>
+                                <th>Sede</th>
+                                <th>Descripcion</th>
+                                <th>Valor</th>
+                                <th>Fecha</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+
+            if (db.cotizaciones.length === 0) {
+                content.innerHTML = html + '</tbody></table></div>' + '<div class="empty-state"><h3>Sin cotizaciones</h3></div>';
+            } else {
+                db.cotizaciones.forEach(c => {
+                    const badgeClass = c.estado === 'Aprobada' ? 'badge-success' : c.estado === 'Rechazada' ? 'badge-error' : 'badge-info';
+                    html += `
+                        <tr>
+                            <td><strong>${esc(c.referencia)}</strong></td>
+                            <td>${esc(getProveedorNameById(c.proveedorId))}</td>
+                            <td>${esc(getSedeNameById(c.sedeId))}</td>
+                            <td>${esc(c.descripcion)}</td>
+                            <td><strong>${formatCOP(c.valor)}</strong></td>
+                            <td>${formatDate(c.fecha)}</td>
+                            <td><span class="badge ${badgeClass}">${esc(c.estado)}</span></td>
+                            <td>
+                                <button class="btn btn-secondary btn-small" onclick="openModalEditCotizacion('${c.id}')">Editar</button>
+                                <button class="btn btn-secondary btn-small" onclick="deleteCotizacion('${c.id}')" style="color: var(--error);">Eliminar</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+                html += '</tbody></table></div>';
+                content.innerHTML = html;
+            }
+
+            document.getElementById('btnNewCotizacion').addEventListener('click', () => {
+                openModalNewCotizacion();
+            });
+        }
+
+        function openModalNewCotizacion() {
+            let html = `
+                <div class="form-group">
+                    <label>Referencia *</label>
+                    <input type="text" data-field="referencia" placeholder="COT-2026-XXX" data-required>
+                </div>
+                <div class="form-group">
+                    <label>Proveedor *</label>
+                    <select data-field="proveedorId" data-required>
+                        <option value="">Seleccionar...</option>
+                        ${db.proveedores.map(p => `<option value="${p.id}">${esc(p.nombre)}</option>`).join('')}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Sede *</label>
+                    <select data-field="sedeId" data-required>
+                        <option value="">Seleccionar...</option>
+                        ${db.sedes.map(s => `<option value="${s.id}">${esc(s.nombre)}</option>`).join('')}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Descripcion *</label>
+                    <textarea data-field="descripcion" data-required></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Valor (COP) *</label>
+                    <input type="number" data-field="valor" data-required>
+                </div>
+                <div class="form-group">
+                    <label>Fecha *</label>
+                    <input type="date" data-field="fecha" value="${DATE_TODAY}" data-required>
+                </div>
+                <div class="form-group">
+                    <label>Estado *</label>
+                    <select data-field="estado" data-required>
+                        <option value="Pendiente de aprobacion">Pendiente de aprobacion</option>
+                        <option value="Aprobada">Aprobada</option>
+                        <option value="Rechazada">Rechazada</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Observaciones</label>
+                    <textarea data-field="observaciones"></textarea>
+                </div>
+            `;
+
+            openModal('Nueva Cotizacion', html, (data) => {
+                db.cotizaciones.push({
+                    id: generateId(),
+                    referencia: data.referencia,
+                    proveedorId: data.proveedorId,
+                    sedeId: data.sedeId,
+                    descripcion: data.descripcion,
+                    valor: parseInt(data.valor),
+                    fecha: data.fecha,
+                    estado: data.estado,
+                    observaciones: data.observaciones,
+                    tareaId: null,
+                    ordenId: null
+                });
+                saveDB();
+                renderCotizaciones(document.getElementById('content'));
+                showToast('Cotizacion creada exitosamente');
+            });
+        }
+
+        function openModalEditCotizacion(cotizacionId) {
+            const cot = db.cotizaciones.find(c => c.id === cotizacionId);
+            if (!cot) return;
+
+            let html = `
+                <div class="form-group">
+                    <label>Referencia *</label>
+                    <input type="text" data-field="referencia" value="${esc(cot.referencia)}" data-required>
+                </div>
+                <div class="form-group">
+                    <label>Descripcion *</label>
+                    <textarea data-field="descripcion" data-required>${esc(cot.descripcion)}</textarea>
+                </div>
+                <div class="form-group">
+                    <label>Valor (COP) *</label>
+                    <input type="number" data-field="valor" value="${cot.valor}" data-required>
+                </div>
+                <div class="form-group">
+                    <label>Fecha *</label>
+                    <input type="date" data-field="fecha" value="${cot.fecha}" data-required>
+                </div>
+                <div class="form-group">
+                    <label>Estado *</label>
+                    <select data-field="estado" data-required>
+                        <option value="Pendiente de aprobacion" ${cot.estado === 'Pendiente de aprobacion' ? 'selected' : ''}>Pendiente de aprobacion</option>
+                        <option value="Aprobada" ${cot.estado === 'Aprobada' ? 'selected' : ''}>Aprobada</option>
+                        <option value="Rechazada" ${cot.estado === 'Rechazada' ? 'selected' : ''}>Rechazada</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Observaciones</label>
+                    <textarea data-field="observaciones">${esc(cot.observaciones)}</textarea>
+                </div>
+            `;
+
+            openModal('Editar Cotizacion', html, (data) => {
+                Object.assign(cot, {
+                    referencia: data.referencia,
+                    descripcion: data.descripcion,
+                    valor: parseInt(data.valor),
+                    fecha: data.fecha,
+                    estado: data.estado,
+                    observaciones: data.observaciones
+                });
+                saveDB();
+                renderCotizaciones(document.getElementById('content'));
+                showToast('Cotizacion actualizada');
+            });
+        }
+
+        function deleteCotizacion(cotizacionId) {
+            if (confirm('Eliminar cotizacion?')) {
+                db.cotizaciones = db.cotizaciones.filter(c => c.id !== cotizacionId);
+                saveDB();
+                renderCotizaciones(document.getElementById('content'));
+                showToast('Cotizacion eliminada');
+            }
+        }
+
+        function renderCompras(content) {
+            let html = `
+                <button class="btn btn-primary" id="btnNewOrden">+ Nueva orden de compra</button>
+                <div style="margin-top: 24px;" class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Descripcion</th>
+                                <th>Proveedor</th>
+                                <th>Sede</th>
+                                <th>Valor</th>
+                                <th>F. Solicitud</th>
+                                <th>F. Entrega Est.</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+
+            if (db.ordenes.length === 0) {
+                content.innerHTML = html + '</tbody></table></div>' + '<div class="empty-state"><h3>Sin ordenes de compra</h3></div>';
+            } else {
+                db.ordenes.forEach((o, i) => {
+                    const badgeClass = o.estado === 'Recibido' ? 'badge-success' : o.estado === 'Pagado' ? 'badge-success' : 'badge-info';
+                    html += `
+                        <tr>
+                            <td><strong>#${i + 1}</strong></td>
+                            <td>${esc(o.descripcion)}</td>
+                            <td>${esc(getProveedorNameById(o.proveedorId))}</td>
+                            <td>${esc(getSedeNameById(o.sedeId))}</td>
+                            <td><strong>${formatCOP(o.valor)}</strong></td>
+                            <td>${formatDate(o.fechaSolicitud)}</td>
+                            <td>${formatDate(o.fechaEntregaEstimada)}</td>
+                            <td><span class="badge ${badgeClass}">${esc(o.estado)}</span></td>
+                            <td>
+                                <button class="btn btn-secondary btn-small" onclick="openModalEditOrden('${o.id}')">Editar</button>
+                                <button class="btn btn-secondary btn-small" onclick="deleteOrden('${o.id}')" style="color: var(--error);">Eliminar</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+                html += '</tbody></table></div>';
+                content.innerHTML = html;
+            }
+
+            document.getElementById('btnNewOrden').addEventListener('click', () => {
+                openModalNewOrden();
+            });
+        }
+
+        function openModalNewOrden() {
+            let html = `
+                <div class="form-group">
+                    <label>Descripcion *</label>
+                    <textarea data-field="descripcion" data-required></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Proveedor *</label>
+                    <select data-field="proveedorId" data-required>
+                        <option value="">Seleccionar...</option>
+                        ${db.proveedores.map(p => `<option value="${p.id}">${esc(p.nombre)}</option>`).join('')}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Sede *</label>
+                    <select data-field="sedeId" data-required>
+                        <option value="">Seleccionar...</option>
+                        ${db.sedes.map(s => `<option value="${s.id}">${esc(s.nombre)}</option>`).join('')}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Valor (COP) *</label>
+                    <input type="number" data-field="valor" data-required>
+                </div>
+                <div class="form-group">
+                    <label>Fecha de Solicitud *</label>
+                    <input type="date" data-field="fechaSolicitud" value="${DATE_TODAY}" data-required>
+                </div>
+                <div class="form-group">
+                    <label>Fecha de Entrega Estimada *</label>
+                    <input type="date" data-field="fechaEntregaEstimada" data-required>
+                </div>
+                <div class="form-group">
+                    <label>Estado *</label>
+                    <select data-field="estado" data-required>
+                        <option value="Solicitado">Solicitado</option>
+                        <option value="En proceso">En proceso</option>
+                        <option value="Recibido">Recibido</option>
+                        <option value="Pagado">Pagado</option>
+                    </select>
+                </div>
+            `;
+
+            openModal('Nueva Orden de Compra', html, (data) => {
+                db.ordenes.push({
+                    id: generateId(),
+                    descripcion: data.descripcion,
+                    proveedorId: data.proveedorId,
+                    sedeId: data.sedeId,
+                    valor: parseInt(data.valor),
+                    fechaSolicitud: data.fechaSolicitud,
+                    fechaEntregaEstimada: data.fechaEntregaEstimada,
+                    estado: data.estado,
+                    factura: '',
+                    cotizacionId: null
+                });
+                saveDB();
+                renderCompras(document.getElementById('content'));
+                showToast('Orden de compra creada exitosamente');
+            });
+        }
+
+        function openModalEditOrden(ordenId) {
+            const orden = db.ordenes.find(o => o.id === ordenId);
+            if (!orden) return;
+
+            let html = `
+                <div class="form-group">
+                    <label>Descripcion *</label>
+                    <textarea data-field="descripcion" data-required>${esc(orden.descripcion)}</textarea>
+                </div>
+                <div class="form-group">
+                    <label>Valor (COP) *</label>
+                    <input type="number" data-field="valor" value="${orden.valor}" data-required>
+                </div>
+                <div class="form-group">
+                    <label>Fecha de Solicitud *</label>
+                    <input type="date" data-field="fechaSolicitud" value="${orden.fechaSolicitud}" data-required>
+                </div>
+                <div class="form-group">
+                    <label>Fecha de Entrega Estimada *</label>
+                    <input type="date" data-field="fechaEntregaEstimada" value="${orden.fechaEntregaEstimada}" data-required>
+                </div>
+                <div class="form-group">
+                    <label>Estado *</label>
+                    <select data-field="estado" data-required>
+                        <option value="Solicitado" ${orden.estado === 'Solicitado' ? 'selected' : ''}>Solicitado</option>
+                        <option value="En proceso" ${orden.estado === 'En proceso' ? 'selected' : ''}>En proceso</option>
+                        <option value="Recibido" ${orden.estado === 'Recibido' ? 'selected' : ''}>Recibido</option>
+                        <option value="Pagado" ${orden.estado === 'Pagado' ? 'selected' : ''}>Pagado</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Numero de Factura</label>
+                    <input type="text" data-field="factura" value="${esc(orden.factura)}">
+                </div>
+            `;
+
+            openModal('Editar Orden de Compra', html, (data) => {
+                Object.assign(orden, {
+                    descripcion: data.descripcion,
+                    valor: parseInt(data.valor),
+                    fechaSolicitud: data.fechaSolicitud,
+                    fechaEntregaEstimada: data.fechaEntregaEstimada,
+                    estado: data.estado,
+                    factura: data.factura
+                });
+                saveDB();
+                renderCompras(document.getElementById('content'));
+                showToast('Orden actualizada');
+            });
+        }
+
+        function deleteOrden(ordenId) {
+            if (confirm('Eliminar orden de compra?')) {
+                db.ordenes = db.ordenes.filter(o => o.id !== ordenId);
+                saveDB();
+                renderCompras(document.getElementById('content'));
+                showToast('Orden eliminada');
+            }
+        }
+
+        function renderReportes(content) {
+            const totalTareasPendiente = db.tareas.filter(t => t.estado === 'pendiente').length;
+            const totalTareasProgreso = db.tareas.filter(t => t.estado === 'progreso').length;
+            const totalTareasCompletadas = db.tareas.filter(t => t.estado === 'completado').length;
+            const totalPermisoVigentes = db.permisos.filter(p => permitStatus(p.fechaVencimiento) === 'vigente').length;
+            const totalPermisoPorVencer = db.permisos.filter(p => permitStatus(p.fechaVencimiento) === 'porvencer').length;
+            const totalPermisoVencidos = db.permisos.filter(p => permitStatus(p.fechaVencimiento) === 'vencido').length;
+            const totalCotizado = db.cotizaciones.reduce((s, c) => s + c.valor, 0);
+            const totalEjecutado = db.ordenes.reduce((s, o) => s + o.valor, 0);
+
+            let html = `
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-label">Tareas Pendientes</div>
+                        <div class="kpi-value">${totalTareasPendiente}</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">Tareas en Progreso</div>
+                        <div class="kpi-value">${totalTareasProgreso}</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">Tareas Completadas</div>
+                        <div class="kpi-value">${totalTareasCompletadas}</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">Permisos Vigentes</div>
+                        <div class="kpi-value">${totalPermisoVigentes}</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">Permisos por Vencer</div>
+                        <div class="kpi-value" style="color: var(--warning);">${totalPermisoPorVencer}</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">Permisos Vencidos</div>
+                        <div class="kpi-value" style="color: var(--error);">${totalPermisoVencidos}</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">Total Cotizado</div>
+                        <div class="kpi-value" style="font-size: 20px;">${formatCOP(totalCotizado)}</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">Total Ejecutado</div>
+                        <div class="kpi-value" style="font-size: 20px;">${formatCOP(totalEjecutado)}</div>
+                    </div>
+                </div>
+
+                <div style="background: white; border-radius: 8px; padding: 20px; margin-bottom: 24px;">
+                    <h3 class="section-title">Resumen Financiero por Sede</h3>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Sede</th>
+                                    <th>Total Cotizado</th>
+                                    <th>Total Ejecutado</th>
+                                    <th>Diferencia</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${db.sedes.map(sede => {
+                                    const cotizadoSede = db.cotizaciones.filter(c => c.sedeId === sede.id).reduce((s, c) => s + c.valor, 0);
+                                    const ejecutadoSede = db.ordenes.filter(o => o.sedeId === sede.id).reduce((s, o) => s + o.valor, 0);
+                                    const diferenciaSede = cotizadoSede - ejecutadoSede;
+                                    return `
+                                        <tr>
+                                            <td><strong>${esc(sede.nombre)}</strong></td>
+                                            <td>${formatCOP(cotizadoSede)}</td>
+                                            <td>${formatCOP(ejecutadoSede)}</td>
+                                            <td style="color: ${diferenciaSede >= 0 ? 'var(--success)' : 'var(--error)'}; font-weight: 600;">${formatCOP(diferenciaSede)}</td>
+                                        </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div style="background: white; border-radius: 8px; padding: 20px; margin-bottom: 24px;">
+                    <h3 class="section-title">Distribucion de Tareas por Estado</h3>
+                    <canvas id="chartTareas" width="400" height="200"></canvas>
+                </div>
+
+                <div style="background: white; border-radius: 8px; padding: 20px;">
+                    <h3 class="section-title">Cotizaciones vs Ejecucion por Sede</h3>
+                    <canvas id="chartFinanciero" width="400" height="200"></canvas>
+                </div>
+            `;
+
+            content.innerHTML = html;
+
+            setTimeout(() => {
+                const ctxTareas = document.getElementById('chartTareas');
+                if (ctxTareas && typeof Chart !== 'undefined') {
+                    new Chart(ctxTareas, {
+                        type: 'doughnut',
+                        data: {
+                            labels: ['Pendiente', 'En Progreso', 'Completado'],
+                            datasets: [{
+                                data: [totalTareasPendiente, totalTareasProgreso, totalTareasCompletadas],
+                                backgroundColor: ['#fee2e2', '#fef3c7', '#d1fae5'],
+                                borderColor: ['#ef4444', '#f59e0b', '#10b981'],
+                                borderWidth: 2
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            plugins: {
+                                legend: {
+                                    position: 'bottom'
+                                }
+                            }
+                        }
+                    });
+                }
+
+                const ctxFinanciero = document.getElementById('chartFinanciero');
+                if (ctxFinanciero && typeof Chart !== 'undefined') {
+                    const sedesLabels = db.sedes.map(s => s.nombre);
+                    const cotizadoData = db.sedes.map(s => db.cotizaciones.filter(c => c.sedeId === s.id).reduce((sum, c) => sum + c.valor, 0));
+                    const ejecutadoData = db.sedes.map(s => db.ordenes.filter(o => o.sedeId === s.id).reduce((sum, o) => sum + o.valor, 0));
+
+                    new Chart(ctxFinanciero, {
+                        type: 'bar',
+                        data: {
+                            labels: sedesLabels,
+                            datasets: [
+                                {
+                                    label: 'Cotizado',
+                                    data: cotizadoData,
+                                    backgroundColor: '#93c5fd'
+                                },
+                                {
+                                    label: 'Ejecutado',
+                                    data: ejecutadoData,
+                                    backgroundColor: '#10b981'
+                                }
+                            ]
+                        },
+                        options: {
+                            responsive: true,
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    ticks: {
+                                        callback: function(value) {
+                                            return '$ ' + (value / 1000000).toFixed(1) + 'M';
+                                        }
+                                    }
+                                }
+                            },
+                            plugins: {
+                                legend: {
+                                    position: 'bottom'
+                                }
+                            }
+                        }
+                    });
+                }
+            }, 100);
+        }
+
+        loadDB();
+        renderModule('tareas');
+
+        document.getElementById('menuToggle').addEventListener('click', () => {
+            document.getElementById('sidebar').classList.toggle('hidden');
+        });
+
+        document.getElementById('btnReset').addEventListener('click', () => {
+            if (confirm('Reiniciar todos los datos a valores por defecto? Esta accion no se puede deshacer.')) {
+                db = {
+                    sedes: [],
+                    personal: [],
+                    proveedores: [],
+                    tareas: [],
+                    permisos: [],
+                    cotizaciones: [],
+                    ordenes: []
+                };
+                initSeedData();
+                saveDB();
+                renderModule(currentModule);
+                showToast('Datos reiniciados a valores por defecto', 'success');
+            }
+        });
+    </script>
+</body>
+</html>
